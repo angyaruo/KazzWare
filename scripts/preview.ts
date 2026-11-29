@@ -14,10 +14,133 @@ state.turns = [
   { role: 'user', at: Date.UTC(2026, 9, 24), content: 'What did we establish about the lighthouse?' },
   { role: 'assistant', at: Date.UTC(2026, 9, 24), content: 'Three things: the light turns inland at midnight, Elias has the only key, and somebody keeps replacing the broken glass.\n\nThat last bit? Suspicious as hell. Want me to put it in the notebook?' },
 ];
-state.pages = ['forum', 'thread', 'wiki'].map((format, i) => ({ id: `page-${i}`, format: format as 'forum' | 'thread' | 'wiki', title: ['AITA for keeping the lighthouse key?', 'The Elias defense squad is in shambles', 'Blackwater lighthouse'][i], createdAt: Date.UTC(2026, 9, 24), throughMessage: ['m1', 'm3', 'm5'][i], votes: [], comments: [], posts: [
-  { id: `post-${i}-1`, author: ['u/definitely_not_elias', '@unreliable_narrator', 'The Midnight Archives'][i], title: ['I was keeping them safe. Mostly.', 'Your fave is a walking red flag.', 'The light that looks back'][i], body: 'He says the locked door is for our protection. He also has the only key. I am connecting some extremely inconvenient dots here.' },
-  { id: `post-${i}-2`, author: 'moth_to_a_bad_idea', title: 'Okay, but hear me out.', body: 'The fog has better communication skills than this man. Still rooting for him, unfortunately.' },
-] }));
+state.pages = [
+  {
+    id: 'page-0',
+    format: 'forum',
+    community: 'r/AmITheAsshole',
+    subtitle: 'AITA for refusing to hand over the only lighthouse key during a storm?',
+    tags: ['AITA', 'Lighthouse Drama', 'NTA / ESH'],
+    infobox: [{ label: 'Members', value: '84.3k' }, { label: 'Online', value: '2.1k' }, { label: 'Verdict', value: 'ESH' }],
+    title: 'AITA for keeping the lighthouse key locked in my coat?',
+    createdAt: Date.UTC(2026, 9, 24),
+    throughMessage: 'm1',
+    votes: [],
+    comments: [],
+    posts: [
+      {
+        id: 'post-0-1',
+        author: 'definitely_not_elias',
+        flair: 'OP · Moral Grey',
+        score: 1420,
+        timestamp: '3h ago',
+        title: 'I was keeping them safe. Mostly.',
+        body: 'They stood at the bottom of the stairs demanding the key after the beam started turning inland by itself. Something was literally scraping the floorboards overhead. I locked it for their protection, not because I am hiding what is up there.',
+        replies: [
+          { id: 'rep-0-1', author: 'lantern_watcher', flair: 'Top 1% Commenter', score: 618, timestamp: '2h ago', body: 'YTA for lying that the light was broken while holding the key in a death grip. Nobody buys "for your own safety" when there are three knocks coming from inside.' },
+          { id: 'rep-0-2', author: 'foghorn_enjoyer', flair: 'ESH', score: 245, timestamp: '1h ago', body: 'ESH. Elias is shady as hell, but why did the traveler ignore the literal scraping upstairs and still reach for the doorknob?' },
+        ],
+      },
+      {
+        id: 'post-0-2',
+        author: 'moth_to_a_bad_idea',
+        flair: 'Hot Take',
+        score: 389,
+        timestamp: '48m ago',
+        title: 'Okay, hear me out about the broken glass.',
+        body: 'Notice nobody answered who keeps replacing the panes? Both of them are standing in a haunted OSHA violation arguing over a brass key.',
+        replies: [
+          { id: 'rep-0-3', author: 'salt_and_rust', score: 92, timestamp: '25m ago', body: 'Calling it now: whoever is behind that locked door is the one fixing the glass.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'page-1',
+    format: 'thread',
+    community: '#BlackwaterWatch',
+    subtitle: 'Live reaction thread after the stairwell confrontation',
+    tags: ['#KeyGate', '#EliasDefenseSquad', '#OpenTheDoor'],
+    title: 'The Elias defense squad is in shambles tonight',
+    createdAt: Date.UTC(2026, 9, 24),
+    throughMessage: 'm3',
+    votes: [],
+    comments: [],
+    posts: [
+      {
+        id: 'post-1-1',
+        author: 'Unreliable Narrator',
+        handle: '@unreliable_narrator',
+        flair: 'Liveblog',
+        score: 2840,
+        timestamp: '19m',
+        title: 'Wait—did the beam turn inland AGAIN?!',
+        body: 'He says the locked door is for protection. He also has the only key, refuses to explain the scraping upstairs, and just told them "let me answer" when three knocks came from the other side. I am connecting extremely inconvenient dots.',
+        replies: [
+          { id: 'rep-1-1', author: 'Moth', handle: '@moth_to_a_bad_idea', flair: 'Quote', score: 412, timestamp: '12m', body: 'The fog has better communication skills than this man. Still rooting for him, unfortunately.' },
+          { id: 'rep-1-2', author: 'Key Truther', handle: '@brass_and_brine', score: 174, timestamp: '6m', body: 'Nobody steps *in front* of a haunted door like that unless they know exactly who is knocking.' },
+        ],
+      },
+      {
+        id: 'post-1-2',
+        author: 'Lighthouse Apologist',
+        handle: '@elias_did_nothing',
+        flair: 'Shipper',
+        score: 915,
+        timestamp: '8m',
+        title: '',
+        body: 'If holding a key menacingly while whispering "not tonight" is a crime then lock me up too tbh.',
+        replies: [
+          { id: 'rep-1-3', author: 'KazzAlt', handle: '@not_a_parasite', score: 88, timestamp: '2m', body: 'down catastrophic over a man guarding a haunted stairwell.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'page-2',
+    format: 'wiki',
+    community: 'Blackwater Wiki',
+    subtitle: 'This article documents active roleplay events. Details regarding the keeper and the upper door remain disputed.',
+    tags: ['Locations', 'Blackwater', 'Mysteries', 'Disputed Canon'],
+    infobox: [
+      { label: 'Location', value: 'Blackwater Point' },
+      { label: 'Keyholder', value: 'Elias' },
+      { label: 'Anomalies', value: 'Inland beam; self-repaired panes' },
+      { label: 'Upper Door', value: 'Locked (three knocks recorded)' },
+    ],
+    title: 'Blackwater Lighthouse',
+    createdAt: Date.UTC(2026, 9, 24),
+    throughMessage: 'm5',
+    votes: [],
+    comments: [],
+    posts: [
+      {
+        id: 'post-2-1',
+        author: 'The Midnight Archives',
+        flair: '[citation needed]',
+        score: 42,
+        timestamp: 'Rev. 48',
+        title: 'The Light That Looks Back',
+        body: 'Despite Elias claiming the mechanism is broken, the lighthouse beam repeatedly turns inland after midnight. Broken glass panes along the upper gallery are consistently replaced by an unidentified party.',
+        replies: [
+          { id: 'rep-2-1', author: 'Archivist_K', flair: 'Talk', timestamp: '1h ago', body: 'Reverted unsupported claim that the keeper replaces the glass himself. Source logs only confirm Elias holds the stair key.' },
+        ],
+      },
+      {
+        id: 'post-2-2',
+        author: 'Stairwell_Watcher',
+        flair: 'Disputed',
+        score: 29,
+        timestamp: 'Rev. 49',
+        title: 'The Upper Door Incident',
+        body: 'During the confrontation on Day 01 at 23:44–23:47, rhythmic scraping ceased immediately prior to three deliberate knocks from inside the locked room. Elias interposed himself before the threshold.',
+        replies: [
+          { id: 'rep-2-2', author: 'TravelerNote', flair: 'Talk', timestamp: '22m ago', body: 'Should we split "The Three Knocks" into its own stub once we find out who is behind the door?' },
+        ],
+      },
+    ],
+  },
+];
 state.conversation.title = 'The lighthouse clues';
 state.summaries = [{ id: 'summary', text: 'The light turns inland at midnight. Elias keeps the only key. The broken panes are repaired by an unknown visitor.', messages: 24, throughMessage: 'm1', createdAt: Date.UTC(2026, 9, 24) }];
 const script = String.raw`

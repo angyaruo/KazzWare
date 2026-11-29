@@ -72,12 +72,15 @@ describe('notebook, assistant, fandom', () => {
   test('gallery is opt-in, deduplicates events across clients and persists comments', async () => {
     const f = fake(); await f.ready(); expect((await f.request('gallery')).ok).toBe(false);
     await f.request('settings', { settings: { ...f.state().settings, galleryEnabled: true, interval: 1 } });
-    f.outputs.push('{"title":"The Lighthouse Discourse","posts":[{"author":"fan","title":"AITA?","body":"He waited."}]}');
+    f.outputs.push('{"title":"The Lighthouse Discourse","community":"r/Blackwater","subtitle":"Key drama","tags":["NTA"],"infobox":[{"label":"Members","value":"12k"}],"posts":[{"author":"fan","flair":"NTA","score":55,"timestamp":"1h ago","title":"AITA?","body":"He waited.","replies":[{"author":"other","body":"Definitely NTA."}]}]}');
     await f.request('tick', { generationType: 'swipe', messageId: 'm1' }); expect(f.modelInputs).toHaveLength(0);
     await f.request('tick', { generationType: 'normal', messageId: 'm1' });
     await f.request('bind', {}, { client: 'other-client', binding: 'other' }, 'alice', 'other-session');
     await f.request('tick', { generationType: 'normal', messageId: 'm1' }, { client: 'other-client', binding: 'other' }, 'alice', 'other-session'); expect(f.modelInputs).toHaveLength(1);
-    const page = f.state().pages[0]; await f.request('react', { pageId: page.id, postId: page.posts[0].id, kind: 'comment', text: '<script>hello</script>' });
+    const page = f.state().pages[0];
+    expect(page.community).toBe('r/Blackwater');
+    expect(page.posts[0].replies?.[0].body).toBe('Definitely NTA.');
+    await f.request('react', { pageId: page.id, postId: page.posts[0].id, kind: 'comment', text: '<script>hello</script>' });
     expect(f.state().pages[0].comments[0].body).toBe('<script>hello</script>'); expect(f.updates).toHaveLength(0);
   });
   test('summary covers all chunks and lorebook attachment preserves metadata', async () => {

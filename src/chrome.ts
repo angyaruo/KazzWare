@@ -55,7 +55,7 @@ export const CHROME_CSS = `
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
 }
 [data-screen=home] .top {
-  padding: 6px 8px;
+  padding: 4px 8px 2px;
   border-bottom: 0;
   gap: 8px;
 }
@@ -220,22 +220,22 @@ nav button.active {
    ========================================================================== */
 [data-screen=home] .body {
   overflow: visible;
-  padding: 4px 6px 2px;
+  padding: 0 6px 2px;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  gap: 4px;
+  justify-content: center;
+  gap: 0;
 }
 .orbit {
   position: relative;
-  flex: 1;
-  min-height: 310px;
+  flex: none;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(118px, 34%) minmax(0, 1fr);
-  grid-template-rows: 1fr auto;
+  grid-template-rows: auto auto;
   align-items: center;
-  gap: 8px 4px;
-  padding: 6px 6px 2px;
+  gap: 4px 4px;
+  padding: 2px 6px 2px;
   pointer-events: none;
 }
 
@@ -244,7 +244,7 @@ nav button.active {
   position: absolute;
   left: 50%;
   top: 43%;
-  width: min(268px, 68%);
+  width: min(244px, 64%);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -267,12 +267,12 @@ nav button.active {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 226px;
+  height: 204px;
   pointer-events: none;
 }
 .orbit-kazz {
   width: 100%;
-  height: 202px;
+  height: 182px;
   object-fit: contain;
   filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.62)) drop-shadow(0 0 18px rgba(255, 88, 102, 0.10));
   pointer-events: auto;
@@ -452,39 +452,6 @@ nav button.active {
   box-shadow: 0 0 8px rgba(255, 88, 102, 0.85);
 }
 
-/* Connection bar — prominent alert only when missing, quiet telemetry when ready */
-.plug {
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  min-height: 36px;
-  margin: 8px 0 2px;
-  padding: 7px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  background: rgba(11, 13, 19, 0.72);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  color: var(--muted);
-  font: 500 11.5px/1.2 var(--mono);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.30);
-}
-.plug strong { color: var(--paper); font-weight: 650; }
-.plug.needs-setup {
-  border-color: var(--coral);
-  background: linear-gradient(90deg, rgba(255, 88, 102, 0.22), rgba(14, 16, 23, 0.88));
-  color: #fff;
-  box-shadow: 0 8px 22px rgba(255, 88, 102, 0.18);
-}
-.plug:hover:enabled {
-  border-color: var(--coral);
-  color: #fff;
-  background: rgba(255, 88, 102, 0.14);
-}
-
 /* Docked micro-status footer + resize grip */
 .status {
   position: relative;
@@ -505,7 +472,7 @@ nav button.active {
   -webkit-backdrop-filter: blur(14px);
 }
 [data-screen=home] .status {
-  margin-top: 4px;
+  margin-top: 6px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.10);
 }
@@ -561,13 +528,13 @@ nav button.active {
 
 @container kazz (max-width: 380px) {
   .orbit {
-    grid-template-columns: minmax(0, 1fr) minmax(112px, 34%) minmax(0, 1fr);
-    gap: 8px 4px;
+    grid-template-columns: minmax(0, 1fr) minmax(106px, 34%) minmax(0, 1fr);
+    gap: 4px 4px;
   }
-  .hud-core { height: 214px; }
-  .orbit-kazz { height: 192px; }
+  .hud-core { height: 192px; }
+  .orbit-kazz { height: 170px; }
   .shard { padding: 6px 8px; gap: 6px; font-size: 11.5px; }
-  .shard.tier-core { min-height: 42px; padding: 6px 8px; }
+  .shard.tier-core { min-height: 40px; padding: 6px 8px; }
   .shard.tier-core .shard-label { font-size: 12px; }
   .shard-ico { width: 22px; height: 22px; }
   .shard.tier-core .shard-ico { width: 24px; height: 24px; }

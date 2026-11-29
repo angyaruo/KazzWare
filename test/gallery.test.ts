@@ -13,3 +13,39 @@ test('untrusted fandom HTML cannot execute; trusted clicks/comments use a narrow
   post.click();
   expect(sent[1]).toEqual({ kind: 'comment', postId: 'post', text: 'My hot take' }); dom.window.close();
 });
+
+test('rich gallery pages escape nested metadata and render Reddit, social thread, and wiki layouts', () => {
+  for (const format of ['forum', 'thread', 'wiki'] as const) {
+    const html = galleryHTML({
+      id: `page-${format}`,
+      title: '<b>Blackwater</b>',
+      format,
+      community: format === 'forum' ? 'r/Blackwater' : format === 'thread' ? '#Blackwater' : 'Blackwater Wiki',
+      subtitle: '<script>bad()</script>Disputed events',
+      tags: ['<img src=x>', 'KeyGate'],
+      infobox: [{ label: 'Keyholder', value: 'Elias<script>' }],
+      createdAt: 0,
+      throughMessage: 'm1',
+      votes: ['post-1'],
+      comments: [{ id: 'c1', postId: 'post-1', author: 'You', body: '<b>User note</b>' }],
+      posts: [{
+        id: 'post-1',
+        author: 'watcher',
+        handle: '@watcher',
+        flair: 'Theory',
+        score: 42,
+        timestamp: '1h ago',
+        title: 'The Stairwell',
+        body: 'Three knocks.',
+        replies: [{ id: 'r1', author: 'skeptic', flair: 'Top', score: 9, timestamp: '10m ago', body: '<script>nope()</script>Suspicious.' }],
+      }],
+    });
+    const dom = new JSDOM(html, { runScripts: 'dangerously' });
+    expect(dom.window.document.querySelectorAll('script')).toHaveLength(1);
+    expect(dom.window.document.body.className).toBe(format);
+    expect(dom.window.document.body.textContent).toContain('The Stairwell');
+    expect(dom.window.document.body.textContent).toContain('Suspicious.');
+    expect(dom.window.document.body.textContent).toContain('User note');
+    dom.window.close();
+  }
+});

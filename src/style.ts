@@ -483,7 +483,7 @@ legend { font-size: 12.5px; font-weight: 600; color: #dbe2ec; margin-bottom: 8px
   color: var(--ice);
 }
 .holo-feed-bar span:last-child { color: var(--coral-bright); }
-.screen { height: min(440px, 52vh); min-height: 300px; overflow: hidden; background: #0d1117; }
+.screen { height: min(490px, 58vh); min-height: 340px; overflow: hidden; background: #0b1416; }
 .screen iframe { width: 100%; height: 100%; border: 0; }
 .gallery-empty {
   display: grid;

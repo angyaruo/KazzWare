@@ -473,7 +473,7 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
   const resize = (event?: Event) => {
     panel.setFullscreen(false);
     const targetDims = customSize ?? SIZE_PRESETS[sizePreset];
-    const desiredHeight = tab === 'home' && !customSize ? Math.min(targetDims.height, 550) : targetDims.height;
+    const desiredHeight = tab === 'home' && !customSize ? Math.min(targetDims.height, 396) : targetDims.height;
     const vh = window.visualViewport?.height || window.innerHeight;
     const width = Math.max(Math.min(330, window.innerWidth - 16), Math.min(targetDims.width, window.innerWidth - 16));
     const height = Math.max(160, Math.min(desiredHeight, vh - 24));
@@ -555,7 +555,6 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
 
   function renderHome() {
     const s = view!.state.settings;
-    const conn = view!.connections.find(c => c.id === s.connectionId);
     const shard = (key: Tab, label: string, tier: 'tier-core' | 'tier-tool' | 'tier-tweak', light?: boolean) => {
       const on = key === 'commentary' ? s.commentaryEnabled : key === 'naming' ? s.autoName : s.galleryEnabled;
       return `<button class="shard ${tier} shard-${key}" data-go="${key}"><span class="shard-ico">${icon(key)}</span><span class="shard-label">${label}</span>${light ? `<i class="feature-light ${on ? 'on' : ''}" aria-label="${on ? 'On' : 'Off'}"></i>` : ''}</button>`;
@@ -585,11 +584,7 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
       </div>
       <div class="hud-wing hud-wing-right">${rightWing}</div>
       <div class="hud-dock">${dock}</div>
-    </div>
-    <button class="plug ${conn ? '' : 'needs-setup'}" data-go="settings">
-      <span>${conn ? `Connection · <strong>${e(conn.name)}</strong>` : '<strong>Connect a model</strong> · required to wake Kazz'}</span>
-      <span>${conn ? 'Settings ↗' : 'Setup ↗'}</span>
-    </button>`;
+    </div>`;
     body.querySelectorAll<HTMLButtonElement>('[data-go]').forEach(b => b.addEventListener('click', () => show(b.dataset.go as Tab)));
   }
 
@@ -659,18 +654,23 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
 
   function renderGallery() {
     const state = view!.state; const page = state.pages.find(p => p.id === pageId) || state.pages.at(-1); pageId = page?.id || '';
+    const formatOptions = [['random', 'Surprise me'], ['forum', 'Reddit forum'], ['thread', 'Social thread'], ['wiki', 'Fandom wiki']].map(([key, label]) => `<option value="${key}" ${key === state.settings.format ? 'selected' : ''}>${label}</option>`).join('');
     body.innerHTML = `${heading('FICTIONAL FANDOM', 'Peanut Gallery', state.settings.galleryEnabled ? 'ONLINE' : 'PAUSED')}
       <label class="check feature-toggle"><span>Let the fandom comment beneath messages</span><input class="enabled" type="checkbox" role="switch" ${state.settings.galleryEnabled ? 'checked' : ''}></label>
-      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
         <small style="margin:0">Every ${state.settings.interval} normal replies · ${state.count} / ${state.settings.interval} counted</small>
         <button class="gallery-settings quiet-btn">Configure</button>
       </div>
       <div class="tier-card" style="margin-top:0">
-        <div class="row" style="margin-bottom:10px"><button class="primary generate" data-mutate ${state.settings.galleryEnabled ? '' : 'hidden'}>Fresh drama</button></div>
-        <label style="margin:0">Saved pages<select class="pages"><option value="">${state.pages.length ? 'Choose a page…' : 'No pages yet'}</option>${[...state.pages].reverse().map(p => `<option value="${e(p.id)}" ${p.id === pageId ? 'selected' : ''}>${e(p.title)}</option>`).join('')}</select></label>
+        <div class="story-fields" style="align-items:end">
+          <label style="margin:0">Format<select class="gallery-format">${formatOptions}</select></label>
+          <button class="primary generate" data-mutate ${state.settings.galleryEnabled ? '' : 'hidden'} style="min-height:40px">Fresh drama</button>
+        </div>
+        <label class="field" style="margin-bottom:0">Saved pages<select class="pages"><option value="">${state.pages.length ? 'Choose a page…' : 'No pages yet'}</option>${[...state.pages].reverse().map(p => `<option value="${e(p.id)}" ${p.id === pageId ? 'selected' : ''}>${e(p.title)} (${p.format})</option>`).join('')}</select></label>
       </div>
       ${page ? '<div class="holo-feed"><div class="holo-feed-bar"><span>KAZZNET // LOCAL FEED</span><span>● FICTIONAL</span></div><div class="screen"></div></div>' : `<div class="gallery-empty"><img class="off-duty" src="${wink}" alt="Kazz lounging off duty"><p>The internet in your pocket is suspiciously quiet.</p><small>Enable the fandom above and tap Fresh drama.</small></div>`}`;
     body.querySelector('.enabled')!.addEventListener('change', ev => { const galleryEnabled = (ev.target as HTMLInputElement).checked; void run('settings', { settings: { ...state.settings, galleryEnabled } }, galleryEnabled ? 'The fandom is awake.' : 'Peanut Gallery paused. Saved pages remain.'); });
+    body.querySelector('.gallery-format')!.addEventListener('change', ev => { const format = (ev.target as HTMLSelectElement).value as Settings['format']; void run('settings', { settings: { ...state.settings, format } }, `Gallery format set to ${format}.`); });
     button('.generate', () => { pageId = ''; void run('gallery', {}, 'Fresh drama has arrived.'); });
     button('.gallery-settings', () => { expandSettingsTuning = true; show('settings'); });
     body.querySelector('.pages')!.addEventListener('change', ev => { pageId = (ev.target as HTMLSelectElement).value; render(); });
@@ -678,7 +678,7 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
       const framePageId = page.id, origin = binding, screen = body.querySelector('.screen')!;
       void rpc<GalleryPage | null>('page', { pageId: framePageId }).then(fullPage => {
         if (!fullPage || origin !== binding || tab !== 'gallery' || !root.contains(screen)) return;
-        frame = ctx.dom.createSandboxFrame({ html: galleryHTML(fullPage), autoResize: false, minHeight: 350, initialHeight: 440, maxHeight: 440 });
+        frame = ctx.dom.createSandboxFrame({ html: galleryHTML(fullPage), autoResize: false, minHeight: 350, initialHeight: 490, maxHeight: 540 });
         frame.element.title = 'Fictional Peanut Gallery page'; screen.append(frame.element);
         frame.onMessage(payload => {
           let data: Record<string, unknown>; try { data = object(payload); } catch { return; }

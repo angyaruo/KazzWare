@@ -1,18 +1,301 @@
-import { escapeHTML as e, type GalleryPage } from './shared';
-import { FONT_CSS } from './fonts';
+import { escapeHTML as e, type GalleryPage, type GalleryReply, type Post } from './shared';
+
+const formatCount = (n: number) => n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(n);
+const initials = (name: string) => (name.replace(/^[@ru]\/?/, '').trim()[0] || '?').toUpperCase();
+
+function allReplies(page: GalleryPage, post: Post): (GalleryReply & { own?: boolean })[] {
+  const modelReplies = (post.replies || []).map(r => ({ ...r, own: false }));
+  const userComments = page.comments.filter(c => c.postId === post.id).map(c => ({
+    id: c.id, author: c.author, flair: 'You', timestamp: 'just now', body: c.body, score: 1, own: true,
+  }));
+  return [...modelReplies, ...userComments];
+}
+
+function renderReplyForm(postId: string, label: string, cta: string) {
+  return `<form data-comment="${e(postId)}" hidden><label>${label}<textarea maxlength="2000" placeholder="Add to the thread…" required></textarea></label><div class="form-actions"><button type="button" data-submit>${cta}</button></div></form>`;
+}
+
+function renderReddit(page: GalleryPage): string {
+  const sub = page.community?.replace(/^r\//i, '') || 'plotjudgement';
+  const stats = page.infobox?.length ? page.infobox : [
+    { label: 'Members', value: '48.2k' },
+    { label: 'Online', value: '1.3k' },
+  ];
+  const posts = page.posts.map((post, idx) => {
+    const voted = page.votes.includes(post.id);
+    const baseScore = post.score ?? (420 - idx * 95);
+    const score = Math.max(0, baseScore + (voted ? 1 : 0));
+    const author = post.author.replace(/^u\//i, '');
+    const replies = allReplies(page, post);
+    const flair = post.flair || (idx === 0 ? 'Discussion' : 'Comment');
+    return `<article class="rd-post">
+      <div class="rd-meta">
+        <span class="rd-ava">${e(initials(author))}</span>
+        <span class="rd-user">u/${e(author)}</span>
+        <span class="rd-dot">•</span>
+        <span class="rd-time">${e(post.timestamp || `${idx + 1}h ago`)}</span>
+        <span class="rd-flair">${e(flair)}</span>
+      </div>
+      ${post.title ? `<h2>${e(post.title)}</h2>` : ''}
+      <p class="rd-body">${e(post.body)}</p>
+      <div class="rd-actions">
+        <button class="rd-pill rd-vote" data-vote="${e(post.id)}" aria-pressed="${voted}"><span class="rd-up">▲</span> <span>${formatCount(score)}</span></button>
+        <button class="rd-pill" data-reply="${e(post.id)}">💬 ${replies.length} Comment${replies.length === 1 ? '' : 's'}</button>
+        <span class="rd-pill rd-static">↗ Share</span>
+      </div>
+      ${renderReplyForm(post.id, 'Comment as u/You', 'Comment')}
+      ${replies.length ? `<div class="rd-tree">${replies.map((r, rIdx) => {
+        const rUser = r.author.replace(/^u\//i, '');
+        const rScore = r.score ?? Math.max(3, 84 - rIdx * 19);
+        return `<div class="rd-comment ${r.own ? 'own' : ''}">
+          <div class="rd-c-head">
+            <span class="rd-c-ava">${e(initials(rUser))}</span>
+            <b>u/${e(rUser)}</b>
+            ${r.flair ? `<span class="rd-c-flair">${e(r.flair)}</span>` : ''}
+            <span class="rd-time">• ${e(r.timestamp || `${(rIdx + 1) * 14}m ago`)}</span>
+          </div>
+          <p>${e(r.body)}</p>
+          <div class="rd-c-foot">▲ ${formatCount(rScore)}</div>
+        </div>`;
+      }).join('')}</div>` : ''}
+    </article>`;
+  }).join('');
+
+  return `
+    <header class="rd-nav">
+      <div class="rd-brand">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ff4500"/><circle cx="8.5" cy="13" r="1.4" fill="#fff"/><circle cx="15.5" cy="13" r="1.4" fill="#fff"/><path d="M8.5 16.2c1 1.1 2.2 1.5 3.5 1.5s2.5-.4 3.5-1.5" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><path d="M12 7.5 13.4 4.5l3.1.7" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/><circle cx="17.2" cy="5.4" r="1.2" fill="#fff"/></svg>
+        <span>reddit</span>
+      </div>
+      <div class="rd-search">r/${e(sub)}</div>
+      <span class="rd-join">Joined</span>
+    </header>
+    <section class="rd-hero">
+      <div class="rd-sub-row">
+        <div class="rd-sub-ico">r/</div>
+        <div>
+          <div class="rd-sub-name">r/${e(sub)}</div>
+          <div class="rd-sub-stats">${stats.map(s => `<span><b>${e(s.value)}</b> ${e(s.label)}</span>`).join(' · ')}</div>
+        </div>
+      </div>
+      <h1>${e(page.title)}</h1>
+      ${page.subtitle ? `<p class="rd-sub-desc">${e(page.subtitle)}</p>` : ''}
+      ${page.tags?.length ? `<div class="rd-tags">${page.tags.map(t => `<span>${e(t)}</span>`).join('')}</div>` : ''}
+    </section>
+    <div class="rd-sort"><span>Sort by: <b>Best</b> ▾</span><span>Fictional · ${new Date(page.createdAt).toISOString().slice(0, 10)}</span></div>
+    <main class="rd-feed">${posts}</main>`;
+}
+
+function renderSocial(page: GalleryPage): string {
+  const topic = page.community || '#FandomFeed';
+  const tags = page.tags?.length ? page.tags : ['LiveThread', 'Theory'];
+  const posts = page.posts.map((post, idx) => {
+    const voted = page.votes.includes(post.id);
+    const likes = (post.score ?? (310 - idx * 60)) + (voted ? 1 : 0);
+    const reposts = Math.max(4, Math.round(likes * 0.24));
+    const views = formatCount(Math.max(400, likes * 14));
+    const handle = post.handle?.startsWith('@') ? post.handle : `@${(post.handle || post.author).replace(/^@/, '').replace(/\s+/g, '_').toLowerCase()}`;
+    const replies = allReplies(page, post);
+    return `<article class="tw-post">
+      <div class="tw-col-ava">
+        <div class="tw-ava">${e(initials(post.author))}</div>
+        ${replies.length ? '<div class="tw-line"></div>' : ''}
+      </div>
+      <div class="tw-col-body">
+        <div class="tw-head">
+          <b class="tw-name">${e(post.author)}</b>
+          <svg class="tw-check" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1d9bf0"/><path d="m8.5 12.2 2.3 2.3 4.8-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="tw-handle">${e(handle)}</span>
+          <span class="tw-time">· ${e(post.timestamp || `${(idx + 1) * 18}m`)}</span>
+          ${post.flair ? `<span class="tw-flair">${e(post.flair)}</span>` : ''}
+        </div>
+        ${post.title ? `<div class="tw-topic">${e(post.title)}</div>` : ''}
+        <p class="tw-text">${e(post.body)}</p>
+        <div class="tw-actions">
+          <button class="tw-btn" data-reply="${e(post.id)}">💬 <span>${replies.length}</span></button>
+          <span class="tw-btn tw-static">↻ <span>${formatCount(reposts)}</span></span>
+          <button class="tw-btn tw-like" data-vote="${e(post.id)}" aria-pressed="${voted}">${voted ? '♥' : '♡'} <span>${formatCount(likes)}</span></button>
+          <span class="tw-btn tw-static">📊 <span>${views}</span></span>
+        </div>
+        ${renderReplyForm(post.id, `Replying to ${e(handle)}`, 'Reply')}
+        ${replies.length ? `<div class="tw-replies">${replies.map((r, rIdx) => {
+          const rHandle = r.handle?.startsWith('@') ? r.handle : `@${(r.handle || r.author).replace(/^@/, '').replace(/\s+/g, '_').toLowerCase()}`;
+          return `<div class="tw-reply ${r.own ? 'own' : ''}">
+            <div class="tw-r-ava">${e(initials(r.author))}</div>
+            <div class="tw-r-body">
+              <div class="tw-head"><b>${e(r.author)}</b><span class="tw-handle">${e(rHandle)}</span><span class="tw-time">· ${e(r.timestamp || `${rIdx + 3}m`)}</span>${r.flair ? `<span class="tw-flair">${e(r.flair)}</span>` : ''}</div>
+              <p>${e(r.body)}</p>
+            </div>
+          </div>`;
+        }).join('')}</div>` : ''}
+      </div>
+    </article>`;
+  }).join('');
+
+  return `
+    <header class="tw-topbar">
+      <div class="tw-tabs"><span class="active">For you</span><span>Following</span><span>${e(topic)}</span></div>
+      <div class="tw-trending">
+        <div class="tw-trend-title">${e(page.title)}</div>
+        ${page.subtitle ? `<p class="tw-trend-sub">${e(page.subtitle)}</p>` : ''}
+        <div class="tw-tags">${tags.map(t => `<span>${e(t.startsWith('#') ? t : `#${t.replace(/\s+/g, '')}`)}</span>`).join('')}</div>
+      </div>
+    </header>
+    <main class="tw-feed">${posts}</main>`;
+}
+
+function renderWiki(page: GalleryPage): string {
+  const site = page.community || 'Blackwater Wiki';
+  const infobox = page.infobox?.length ? page.infobox : [
+    { label: 'Status', value: 'Ongoing / Disputed' },
+    { label: 'Source', value: 'Current Roleplay Log' },
+    { label: 'Updated', value: new Date(page.createdAt).toISOString().slice(0, 10) },
+  ];
+  const categories = page.tags?.length ? page.tags : ['Lore', 'Unverified Claims', 'Fandom Archive'];
+  const toc = page.posts.map((p, i) => `<a href="#sec-${i + 1}"><span>${i + 1}</span> ${e(p.title || `Section ${i + 1}`)}</a>`).join('');
+
+  const sections = page.posts.map((post, idx) => {
+    const voted = page.votes.includes(post.id);
+    const score = (post.score ?? (18 - idx * 3)) + (voted ? 1 : 0);
+    const replies = allReplies(page, post);
+    return `<section class="wk-sec" id="sec-${idx + 1}">
+      <div class="wk-h2-row">
+        <h2>${e(post.title || `Section ${idx + 1}`)}</h2>
+        <div class="wk-sec-tools">
+          <button class="wk-link-btn" data-reply="${e(post.id)}">[talk / edit]</button>
+          <button class="wk-link-btn wk-vote" data-vote="${e(post.id)}" aria-pressed="${voted}">${voted ? '★ Endorsed' : '☆ Endorse'} (${score})</button>
+        </div>
+      </div>
+      <div class="wk-byline">Last edited by <b>${e(post.author)}</b>${post.timestamp ? ` · ${e(post.timestamp)}` : ''}${post.flair ? ` · <span class="wk-cite">${e(post.flair)}</span>` : ''}</div>
+      <p class="wk-body">${e(post.body)}</p>
+      ${renderReplyForm(post.id, 'Add Talk page note', 'Publish note')}
+      ${replies.length ? `<div class="wk-talk"><div class="wk-talk-head">Talk & Editor Notes (${replies.length})</div>${replies.map(r => `<div class="wk-note ${r.own ? 'own' : ''}"><b>${e(r.author)}</b>${r.flair ? ` <span class="wk-cite">${e(r.flair)}</span>` : ''}${r.timestamp ? ` <span class="wk-time">(${e(r.timestamp)})</span>` : ''}: ${e(r.body)}</div>`).join('')}</div>` : ''}
+    </section>`;
+  }).join('');
+
+  return `
+    <header class="wk-bar">
+      <div class="wk-logo"><span>W</span><b>${e(site)}</b></div>
+      <div class="wk-search">Search ${e(site)}…</div>
+    </header>
+    <div class="wk-tabs"><span class="active">Article</span><span>Talk</span><span class="wk-tab-right">Read · View source · History</span></div>
+    <main class="wk-page">
+      <h1>${e(page.title)}</h1>
+      <div class="wk-from">From ${e(site)}, the unofficial archive</div>
+      <div class="wk-notice"><b>Editorial notice:</b> ${e(page.subtitle || 'This article documents active roleplay events. Several claims remain disputed on the Talk page.')}</div>
+      <aside class="wk-infobox" aria-label="Article infobox">
+        <div class="wk-info-head">${e(page.title)}</div>
+        <table>${infobox.map(row => `<tr><th>${e(row.label)}</th><td>${e(row.value)}</td></tr>`).join('')}</table>
+      </aside>
+      <nav class="wk-toc" aria-label="Contents"><b>Contents</b><div>${toc}</div></nav>
+      ${sections}
+      <footer class="wk-cats"><b>Categories:</b> ${categories.map(c => `<span>${e(c)}</span>`).join('')}</footer>
+    </main>`;
+}
 
 /** Model prose is data. Only this trusted controller can run inside the host sandbox. */
 export function galleryHTML(page: GalleryPage): string {
-  const posts = page.posts.map((post, index) => `<article><span class="post-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span><div class="byline">${e(post.author)}</div><h2>${e(post.title)}</h2><p>${e(post.body)}</p><div class="actions"><button data-vote="${e(post.id)}" aria-pressed="${page.votes.includes(post.id)}">${page.votes.includes(post.id) ? '♥ Liked' : '♡ Like'}</button><button data-reply="${e(post.id)}">Reply</button></div>${page.comments.filter(c => c.postId === post.id).map(c => `<div class="comment"><b>${e(c.author)}</b><p>${e(c.body)}</p></div>`).join('')}<form data-comment="${e(post.id)}" hidden><label>Your comment<textarea maxlength="2000" required></textarea></label><button type="button" data-submit>Post comment</button></form></article>`).join('');
+  const content = page.format === 'forum' ? renderReddit(page) : page.format === 'thread' ? renderSocial(page) : renderWiki(page);
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(page.title)}</title><style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{scrollbar-width:thin;scrollbar-color:#ff586665 transparent}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:#ff586665;border-radius:4px}::-webkit-scrollbar-track{background:transparent}
+body{margin:0;font:13.5px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow-wrap:anywhere}
+button{cursor:pointer;font:inherit}button:disabled{opacity:.5;cursor:wait}
+textarea{display:block;width:100%;min-height:76px;margin:6px 0 8px;padding:8px 10px;border-radius:8px;font:14px/1.45 inherit;resize:vertical}
+form{margin:10px 0 6px}label{display:block;font-size:11.5px;font-weight:600}.form-actions{display:flex;justify-content:flex-end}
+[data-submit]{border:0;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:700}
 
-${FONT_CSS}
-*{box-sizing:border-box}[hidden]{display:none!important}html{scrollbar-width:thin;scrollbar-color:#ff586670 transparent}::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:#ff586670;border-radius:4px}::-webkit-scrollbar-track{background:transparent}body{--ink:#101216;--paper:#eeeede;--red:#ff4b57;--ice:#bce9f3;margin:0;padding:16px 12px 35px;background:radial-gradient(#bce9f31a .6px,transparent .6px) 0 0/4px 4px,#12181d;color:var(--paper);font:13px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
-header{position:relative;border:2px solid var(--ink);background:var(--ice);color:var(--ink);padding:12px 12px 8px;margin:5px 2px 26px;box-shadow:4px 4px 0 var(--red);transform:rotate(-1.5deg)}.brand{font:800 9px/1.4 ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.5px}h1{font:900 34px/.98 KazzDisplay,Impact,sans-serif;text-transform:uppercase;margin:12px 0}h2{font:900 25px/1.12 KazzDisplay,Impact,sans-serif;margin:8px 0}p{white-space:pre-wrap;margin:9px 0}.subtitle{font:9px/1.6 ui-monospace,Consolas,monospace}.byline{display:table;max-width:100%;font:800 10px/1.5 ui-monospace,Consolas,monospace;color:var(--ink);background:var(--red);padding:3px 7px;transform:rotate(-2deg);border:1px solid var(--ink);margin:-28px 0 14px}
-article{position:relative;padding:18px 12px 12px;background:#242f37;border:1px solid #8499a5;border-radius:1px;margin:30px 2px 20px;box-shadow:4px 4px 0 #06090c}.post-number{float:right;font:900 28px/1 KazzDisplay,Impact,sans-serif;color:#8fa5b3;margin-left:8px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;border-top:1px dashed #677d89;padding-top:10px}button{cursor:pointer;color:var(--ice);background:#10171d;border:1px solid #839da9;border-radius:2px;padding:8px 12px;font:700 11px/1.5 ui-monospace,Consolas,monospace;min-height:40px}button:hover{background:#31434e}button[aria-pressed=true]{color:#ffbec4;border-color:var(--red)}button:disabled{opacity:.5;cursor:wait}.comment{background:#111b22;border-left:3px solid var(--ice);padding:8px 10px;margin:14px 0 0}.comment b{font:800 10px ui-monospace,Consolas,monospace;color:var(--ice)}.comment p{font-size:12px}textarea{display:block;width:100%;min-height:90px;margin:6px 0 10px;background:#0e111b;color:#fff;border:1px solid #8095a0;border-radius:2px;padding:10px;font:16px/1.5 system-ui,sans-serif}form{margin-top:15px}label{font-size:11px}button:focus-visible,textarea:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
-.forum header{background:var(--red);box-shadow:4px 4px 0 var(--paper)}.forum .brand{background:var(--ink);color:var(--paper);display:inline-block;padding:3px 5px}.forum article:nth-of-type(even){border-color:#ff7b85}.thread header{background:var(--paper);box-shadow:4px 4px 0 var(--ice)}.thread article{background:transparent;border-width:0 0 1px;box-shadow:none;padding-left:8px;border-bottom-style:dashed;margin-top:35px}.thread .byline{background:var(--ice)}.thread .post-number{color:var(--red)}.wiki{background:#e2e1cf;color:#1a242a}.wiki header{background:#263c43;color:#f3f0df;box-shadow:4px 4px 0 var(--red)}.wiki .byline{background:#283e45;color:#fff}.wiki article{background:#f3f1e4;border-color:#63757c;box-shadow:3px 3px 0 #8c9b9d}.wiki article h2{border-bottom:2px solid #283e45;padding-bottom:9px}.wiki .post-number{color:#566e78}.wiki .comment{background:#d6ded9;color:#182c35}.wiki .comment b{color:#253f4a}
-</style></head><body class="${page.format}"><header><span class="brand">Peanut Gallery / ${page.format === 'forum' ? 'r/plotjudgement' : page.format === 'thread' ? 'fandom feed' : 'the unofficial wiki'}</span><h1>${e(page.title)}</h1><p class="subtitle">Fictional fandom · ${new Date(page.createdAt).toISOString().slice(0, 10)} · Kept outside your roleplay</p></header>${posts}<script>
-document.addEventListener('click',function(event){var target=event.target.closest('button');if(!target)return;if(target.dataset.vote){window.spindleSandbox.postMessage({kind:'vote',postId:target.dataset.vote});target.disabled=true;}if(target.hasAttribute('data-submit'))submitComment(target.closest('form'));if(target.dataset.reply){var form=target.closest('article').querySelector('form');form.hidden=!form.hidden;if(!form.hidden)form.querySelector('textarea').focus();}});
-function submitComment(form){var input=form.querySelector('textarea');if(!input.value.trim())return;window.spindleSandbox.postMessage({kind:'comment',postId:form.dataset.comment,text:input.value});form.querySelector('button').disabled=true;}document.addEventListener('submit',function(event){if(!event.target.dataset.comment)return;event.preventDefault();submitComment(event.target);});
+/* ===== REDDIT (forum) ===== */
+body.forum{background:#0b1416;color:#d7dadc}
+.forum textarea{background:#121b1e;color:#eef2f4;border:1px solid #343536}.forum [data-submit]{background:#ff4500;color:#fff}
+.rd-nav{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:8px 12px;background:#11191c;border-bottom:1px solid #263136}
+.rd-brand{display:flex;align-items:center;gap:6px;font:800 15px/1 system-ui;color:#fff;letter-spacing:-.3px}
+.rd-search{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#222c30;color:#a8b5ba;padding:5px 11px;border-radius:999px;font-size:12px}
+.rd-join{background:#0079d3;color:#fff;font-size:11px;font-weight:700;padding:5px 11px;border-radius:999px}
+.rd-hero{padding:12px 12px 10px;background:linear-gradient(180deg,#1c2b31,#11191c);border-bottom:1px solid #263136}
+.rd-sub-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.rd-sub-ico{width:34px;height:34px;border-radius:50%;background:#ff4500;color:#fff;font:800 15px/34px system-ui;text-align:center;flex-shrink:0;border:2px solid #fff}
+.rd-sub-name{font:700 13px/1.2 system-ui;color:#fff}.rd-sub-stats{font-size:11px;color:#8fa1a8;margin-top:2px}.rd-sub-stats b{color:#d7dadc}
+.rd-hero h1{font:700 17px/1.25 system-ui;color:#fff;margin:2px 0 5px}
+.rd-sub-desc{font-size:12px;color:#b2c0c6;margin:0 0 8px}
+.rd-tags{display:flex;flex-wrap:wrap;gap:5px}.rd-tags span{font-size:10.5px;padding:2px 8px;border-radius:999px;background:#222c30;color:#d7dadc;border:1px solid #344147}
+.rd-sort{display:flex;justify-content:space-between;padding:7px 12px;font-size:11px;color:#818384;border-bottom:1px solid #1e272b}
+.rd-feed{padding:8px 10px 18px;display:flex;flex-direction:column;gap:10px}
+.rd-post{background:#121b1e;border:1px solid #263136;border-radius:12px;padding:11px 12px}
+.rd-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:11.5px;color:#8fa1a8;margin-bottom:6px}
+.rd-ava,.rd-c-ava{width:20px;height:20px;border-radius:50%;background:#2b3a40;color:#eef2f4;font:700 10px/20px system-ui;text-align:center;flex-shrink:0}
+.rd-user{font-weight:700;color:#d7dadc}.rd-flair{background:#ff450026;color:#ff8a65;border:1px solid #ff450055;font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px}
+.rd-post h2{font:700 15px/1.3 system-ui;color:#fff;margin:0 0 6px}
+.rd-body{margin:0;white-space:pre-wrap;font-size:13px;line-height:1.55;color:#d7dadc}
+.rd-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.rd-pill{display:inline-flex;align-items:center;gap:5px;border:0;border-radius:999px;background:#222c30;color:#d7dadc;padding:5px 10px;font-size:11.5px;font-weight:700;min-height:30px}
+.rd-pill:hover{background:#2c383d}.rd-vote[aria-pressed=true]{background:#ff4500;color:#fff}.rd-static{opacity:.8;cursor:default}
+.rd-tree{margin-top:11px;padding-left:10px;border-left:2px solid #2e3b40;display:flex;flex-direction:column;gap:9px}
+.rd-comment{padding:2px 0}.rd-comment.own{background:#ff450012;padding:6px 8px;border-radius:8px}
+.rd-c-head{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:11px;margin-bottom:3px}
+.rd-c-head b{color:#eef2f4}.rd-c-flair{font-size:9.5px;font-weight:700;background:#222c30;color:#8ecae6;padding:1px 6px;border-radius:4px}.rd-time{color:#818384}
+.rd-comment p{margin:0;font-size:12.5px;line-height:1.48;color:#cdd4d7;white-space:pre-wrap}
+.rd-c-foot{margin-top:3px;font-size:10.5px;font-weight:700;color:#818384}
+
+/* ===== SOCIAL THREAD (X / Bluesky) ===== */
+body.thread{background:#000;color:#e7e9ea}
+.thread textarea{background:#0b0e12;color:#e7e9ea;border:1px solid #2f3336}.thread [data-submit]{background:#1d9bf0;color:#fff}
+.tw-topbar{position:sticky;top:0;z-index:3;background:rgba(0,0,0,.88);backdrop-filter:blur(12px);border-bottom:1px solid #2f3336}
+.tw-tabs{display:flex;gap:16px;padding:10px 14px 0;font-size:13px;font-weight:700;color:#71767b;border-bottom:1px solid #2f3336}
+.tw-tabs span{padding-bottom:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tw-tabs span.active{color:#e7e9ea;border-bottom:3px solid #1d9bf0}
+.tw-trending{padding:9px 14px;background:#090b0e}
+.tw-trend-title{font:800 14px/1.25 system-ui;color:#fff}.tw-trend-sub{margin:3px 0 6px;font-size:11.5px;color:#8b98a5}
+.tw-tags{display:flex;flex-wrap:wrap;gap:6px;font-size:11.5px;color:#1d9bf0;font-weight:600}
+.tw-feed{display:flex;flex-direction:column}
+.tw-post{display:flex;gap:10px;padding:12px 14px;border-bottom:1px solid #2f3336}
+.tw-col-ava{display:flex;flex-direction:column;align-items:center;width:36px;flex-shrink:0}
+.tw-ava,.tw-r-ava{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#1d9bf0,#7856ff);color:#fff;font:700 14px/34px system-ui;text-align:center}
+.tw-r-ava{width:24px;height:24px;font-size:11px;line-height:24px;background:#2f3336;flex-shrink:0}
+.tw-line{flex:1;width:2px;background:#2f3336;margin-top:6px;border-radius:2px}
+.tw-col-body{flex:1;min-width:0}
+.tw-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:12.5px}
+.tw-name{color:#e7e9ea}.tw-check{vertical-align:middle}.tw-handle,.tw-time{color:#71767b;font-size:12px}
+.tw-flair{margin-left:auto;font-size:10px;padding:1px 7px;border-radius:999px;background:#1d9bf022;color:#71c9f8;border:1px solid #1d9bf044}
+.tw-topic{margin:5px 0 3px;font-weight:700;font-size:13.5px;color:#fff}
+.tw-text{margin:4px 0 8px;white-space:pre-wrap;font-size:13.5px;line-height:1.48;color:#e7e9ea}
+.tw-actions{display:flex;justify-content:space-between;max-width:300px;margin-top:4px}
+.tw-btn{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:#71767b;padding:4px 6px;border-radius:999px;font-size:12px;min-height:28px}
+.tw-btn:hover{color:#1d9bf0;background:#1d9bf01a}.tw-like:hover,.tw-like[aria-pressed=true]{color:#f91880;background:#f918801a}.tw-static{cursor:default}.tw-static:hover{color:#71767b;background:transparent}
+.tw-replies{margin-top:10px;display:flex;flex-direction:column;gap:9px;padding-top:8px;border-top:1px solid #1d2023}
+.tw-reply{display:flex;gap:8px}.tw-reply.own{background:#1d9bf012;padding:6px 8px;border-radius:8px}
+.tw-r-body{flex:1;min-width:0}.tw-r-body p{margin:3px 0 0;font-size:12.5px;line-height:1.44;color:#d6d9db;white-space:pre-wrap}
+
+/* ===== ENCYCLOPEDIA WIKI (wiki) ===== */
+body.wiki{background:#f8f9fa;color:#202122;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+.wiki textarea{background:#fff;color:#202122;border:1px solid #a2a9b1}.wiki [data-submit]{background:#3366cc;color:#fff;border-radius:4px}
+.wk-bar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#fff;border-bottom:1px solid #c8ccd1}
+.wk-logo{display:flex;align-items:center;gap:7px;font:700 13px/1.1 Georgia,serif;color:#000}
+.wk-logo span{width:24px;height:24px;border-radius:50%;background:#202122;color:#fff;font:700 13px/24px Georgia,serif;text-align:center}
+.wk-search{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid #a2a9b1;background:#f8f9fa;color:#72777d;padding:4px 9px;border-radius:2px;font-size:11.5px}
+.wk-tabs{display:flex;align-items:center;gap:12px;padding:6px 12px 0;background:#f8f9fa;border-bottom:1px solid #a2a9b1;font-size:11.5px;color:#3366cc}
+.wk-tabs span{padding-bottom:6px}.wk-tabs span.active{color:#202122;font-weight:700;border-bottom:2px solid #202122}.wk-tab-right{margin-left:auto;color:#54595d;font-size:10.5px}
+.wk-page{background:#fff;padding:12px 14px 20px}
+.wk-page h1{font:400 23px/1.2 Georgia,'Times New Roman',serif;color:#000;margin:0;padding-bottom:5px;border-bottom:1px solid #a2a9b1}
+.wk-from{font-size:11px;color:#54595d;margin:4px 0 10px}
+.wk-notice{background:#fbfbfb;border:1px solid #a2a9b1;border-left:5px solid #fc3;padding:8px 10px;font-size:11.5px;line-height:1.45;margin-bottom:12px}
+.wk-infobox{border:1px solid #a2a9b1;background:#f8f9fa;margin:0 0 12px;font-size:12px}
+.wk-info-head{background:#2c4a52;color:#fff;font-weight:700;text-align:center;padding:6px 8px;font-size:12.5px}
+.wk-infobox table{width:100%;border-collapse:collapse}.wk-infobox th,.wk-infobox td{text-align:left;padding:5px 8px;border-top:1px solid #eaecf0;vertical-align:top}.wk-infobox th{width:36%;color:#54595d;font-weight:700}
+.wk-toc{display:inline-block;min-width:190px;max-width:100%;background:#f8f9fa;border:1px solid #a2a9b1;padding:8px 11px;margin-bottom:12px;font-size:12px}
+.wk-toc b{display:block;text-align:center;margin-bottom:5px}.wk-toc a{display:block;color:#3366cc;text-decoration:none;padding:1px 0}.wk-toc a span{color:#202122}
+.wk-sec{margin:14px 0 0}
+.wk-h2-row{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px;border-bottom:1px solid #a2a9b1;padding-bottom:3px;margin-bottom:6px}
+.wk-h2-row h2{font:400 17px/1.25 Georgia,'Times New Roman',serif;color:#000;margin:0}
+.wk-sec-tools{display:flex;gap:6px}.wk-link-btn{border:0;background:none;color:#3366cc;padding:2px 4px;font-size:11px;min-height:24px}.wk-link-btn:hover{text-decoration:underline}.wk-vote[aria-pressed=true]{color:#14866d;font-weight:700}
+.wk-byline{font-size:11px;color:#54595d;margin-bottom:6px}.wk-cite{color:#3366cc;font-weight:600}
+.wk-body{margin:0;white-space:pre-wrap;font-size:13px;line-height:1.6;color:#202122}
+.wk-talk{margin-top:9px;background:#f0f5fa;border:1px solid #c8d8e8;border-left:3px solid #3366cc;padding:7px 10px;font-size:12px}
+.wk-talk-head{font-weight:700;font-size:11px;color:#2a4b8d;margin-bottom:4px}.wk-note{padding:3px 0;color:#202122}.wk-note.own{background:#fff8d6;padding:4px 6px;border-radius:3px}.wk-time{color:#54595d;font-size:11px}
+.wk-cats{margin-top:16px;background:#f8f9fa;border:1px solid #a2a9b1;padding:7px 10px;font-size:11.5px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.wk-cats span{color:#3366cc;background:#fff;border:1px solid #c8ccd1;padding:1px 7px;border-radius:2px}
+</style></head><body class="${page.format}">${content}<script>
+document.addEventListener('click',function(event){var target=event.target.closest('button');if(!target)return;if(target.dataset.vote){window.spindleSandbox.postMessage({kind:'vote',postId:target.dataset.vote});target.disabled=true;}if(target.hasAttribute('data-submit'))submitComment(target.closest('form'));if(target.dataset.reply){var form=target.closest('article,section').querySelector('form');form.hidden=!form.hidden;if(!form.hidden)form.querySelector('textarea').focus();}});
+function submitComment(form){var input=form.querySelector('textarea');if(!input.value.trim())return;window.spindleSandbox.postMessage({kind:'comment',postId:form.dataset.comment,text:input.value});form.querySelector('[data-submit]').disabled=true;}document.addEventListener('submit',function(event){if(!event.target.dataset.comment)return;event.preventDefault();submitComment(event.target);});
 </script></body></html>`;
 }

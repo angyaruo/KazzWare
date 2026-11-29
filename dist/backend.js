@@ -649,7 +649,7 @@ class KazzService {
       story: await storyView(job.state, messages),
       conversations: job.state.conversations.map(({ turns, ...info }) => conversationInfo(info, turns)),
       undo: job.state.undo.map(({ before, after, ...metadata }) => metadata),
-      pages: job.state.pages.map(({ posts, votes, comments, ...metadata }) => metadata),
+      pages: job.state.pages.map(({ posts, votes, comments, infobox, subtitle, tags, ...metadata }) => metadata),
       turns: job.state.turns.slice(-50).map((t) => ({ ...t, content: excerpt(t.content, 4000) })),
       summaries: job.state.summaries.map((s) => ({ ...s, text: excerpt(s.text, 12000) }))
     };
@@ -1034,13 +1034,62 @@ ${instruction}` }, { role: "user", content: JSON.stringify(data) }];
     const format = job.state.settings.format === "random" ? formats[Math.floor(Math.random() * formats.length)] : job.state.settings.format;
     const context = await this.context(job, triggerId);
     const throughMessage = triggerId || context.messages.at(-1)?.id || "";
-    const result = parseJSON(await this.model(job, `Write a fictional fandom page about this roleplay. Format: ${format}. Forum: an AITA-style post in a character's voice and commenters arguing. Thread: fake fandom accounts, ships, funny beef, different opinions. Wiki: fan-written article sections and disputed trivia. Stay grounded in the supplied events. Do not progress the roleplay or pretend this is a real external website. Return JSON {"title":"...","posts":[{"author":"...","title":"...","body":"..."}]}, 3\u20138 posts/sections. Body is plain text.`, { context }, 6000));
+    const formatGuide = format === "forum" ? 'Reddit thread: community like "r/AmITheAsshole" or a fitting subreddit, subtitle (subreddit blurb), tags (flairs like "NTA", "Update"), infobox (2-4 community stats like Members, Online, Verdict), and 2-5 detailed posts where each post has realistic replies debating the drama with OP or each other.' : format === "thread" ? 'Social media feed: community/topic header, subtitle (trending context), tags (2-5 hashtags), infobox (2-3 trending metrics), and 3-6 rich posts with display author, @handle, flair (e.g. "Shipper", "Quote", "Liveblog"), score (likes), timestamp, and nested replies/quote-reactions.' : 'Unofficial fandom wiki: community (e.g. "Blackwater Wiki"), subtitle (editorial/dispute notice), tags (2-5 wiki Categories), infobox (3-6 key-value character/location/event facts), and 3-6 detailed encyclopedia sections (posts) with section title, editor author, flair (e.g. "Canon", "[citation needed]", "Disputed"), encyclopedic body, and Talk-page replies.';
+    const result = parseJSON(await this.model(job, `Write a richly detailed fictional fandom page reacting to this roleplay. Format: ${format}. ${formatGuide} Stay grounded in the supplied events; do not progress the roleplay or pretend this is a real external website. Return JSON {"title":"...","community":"...","subtitle":"...","tags":["..."],"infobox":[{"label":"...","value":"..."}],"posts":[{"author":"...","handle":"...","flair":"...","score":120,"timestamp":"2h ago","title":"...","body":"...","replies":[{"author":"...","handle":"...","flair":"...","score":45,"timestamp":"1h ago","body":"..."}]}]}. Use 2-6 posts/sections and 1-4 replies per post where fitting. Plain text only.`, { context }, 6000));
     if (!Array.isArray(result.posts) || result.posts.length < 1 || result.posts.length > 12)
       throw new Error("Invalid fandom page.");
-    const page = { id: await hostUUID(this.api), title: string(result.title, "Page title", 180), format, createdAt: Date.now(), throughMessage, votes: [], comments: [], posts: await Promise.all(result.posts.map(async (raw) => {
+    const optStr = (v, max) => typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined;
+    const optScore = (v) => typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(999999, Math.round(v))) : undefined;
+    const tags = Array.isArray(result.tags) ? result.tags.map((x) => optStr(x, 60)).filter((x) => !!x).slice(0, 6) : undefined;
+    const infobox = Array.isArray(result.infobox) ? result.infobox.map((raw) => {
+      try {
+        const v = object(raw);
+        const label = optStr(v.label, 60), value = optStr(v.value, 160);
+        return label && value ? { label, value } : null;
+      } catch {
+        return null;
+      }
+    }).filter((x) => !!x).slice(0, 8) : undefined;
+    const posts = await Promise.all(result.posts.map(async (raw) => {
       const v = object(raw);
-      return { id: await hostUUID(this.api), author: string(v.author, "Author", 100), title: typeof v.title === "string" ? v.title.slice(0, 200) : "", body: string(v.body, "Post", 8000) };
-    })) };
+      const rawReplies = Array.isArray(v.replies) ? v.replies.slice(0, 8) : [];
+      const replies = (await Promise.all(rawReplies.map(async (item) => {
+        try {
+          const r = object(item);
+          const author = optStr(r.author, 80), body = optStr(r.body, 2000);
+          if (!author || !body)
+            return null;
+          return { id: await hostUUID(this.api), author, ...optStr(r.handle, 80) ? { handle: optStr(r.handle, 80) } : {}, ...optStr(r.flair, 60) ? { flair: optStr(r.flair, 60) } : {}, ...optScore(r.score) !== undefined ? { score: optScore(r.score) } : {}, ...optStr(r.timestamp, 40) ? { timestamp: optStr(r.timestamp, 40) } : {}, body };
+        } catch {
+          return null;
+        }
+      }))).filter((x) => !!x);
+      return {
+        id: await hostUUID(this.api),
+        author: string(v.author, "Author", 100),
+        ...optStr(v.handle, 80) ? { handle: optStr(v.handle, 80) } : {},
+        ...optStr(v.flair, 60) ? { flair: optStr(v.flair, 60) } : {},
+        ...optScore(v.score) !== undefined ? { score: optScore(v.score) } : {},
+        ...optStr(v.timestamp, 40) ? { timestamp: optStr(v.timestamp, 40) } : {},
+        title: typeof v.title === "string" ? v.title.slice(0, 200) : "",
+        body: string(v.body, "Post", 8000),
+        ...replies.length ? { replies } : {}
+      };
+    }));
+    const page = {
+      id: await hostUUID(this.api),
+      title: string(result.title, "Page title", 180),
+      format,
+      ...optStr(result.community, 100) ? { community: optStr(result.community, 100) } : {},
+      ...optStr(result.subtitle, 280) ? { subtitle: optStr(result.subtitle, 280) } : {},
+      ...tags?.length ? { tags } : {},
+      ...infobox?.length ? { infobox } : {},
+      createdAt: Date.now(),
+      throughMessage,
+      votes: [],
+      comments: [],
+      posts
+    };
     this.live(job);
     job.state.pages = [...job.state.pages.slice(-29), page];
     await this.save(job);
