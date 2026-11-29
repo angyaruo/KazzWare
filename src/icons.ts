@@ -9,5 +9,9 @@ const paths: Record<string, string> = {
   notebook: '<path d="M5 3h15v18H5ZM2 7h5M2 12h5M2 17h5M9 8h7M9 12h7"/>',
   naming: '<path d="M3 5h12l7 7-7 7H3Z"/><circle cx="16" cy="12" r="1"/><path d="M6 9v6M6 9h5M6 12h4"/>',
   commentary: '<path d="M3 4h18v12h-7l-5 5v-5H3Z"/><path d="M7 9v3M12 7v6M17 9v3"/>',
+  resize: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
 };
-export function icon(name: string) { return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name] || ''}</svg>`; }
+
+export function icon(name: string) {
+  return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${paths[name] || ''}</svg>`;
+}

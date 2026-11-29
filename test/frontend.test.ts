@@ -600,3 +600,21 @@ test('widget style overrides the device, restores each pose position and scales 
   expect(button.classList.contains('peek')).toBe(false); expect(pet.root.shadowRoot!.querySelector('img')!.src).toContain('kazz-curled.png');
   expect(h.widgets).toHaveLength(2); expect(h.f.updates).toHaveLength(0); expect(h.f.modelInputs).toHaveLength(0);
 });
+
+test('window size presets, corner resizing, and direct workspace navigation work cleanly', async () => {
+  const h = await harness(), panel = h.widgets[1];
+  h.open();
+  expect(panel.width).toBe(450);
+  h.click('.hud-resize'); expect(panel.width).toBe(580);
+  h.click('.hud-resize'); expect(panel.width).toBe(390);
+  h.click('.hud-resize'); expect(panel.width).toBe(450);
+  h.click('[data-go=gallery]'); expect(h.root.querySelector<HTMLElement>('.shell')!.dataset.screen).toBe('gallery');
+  h.click('.gallery-settings'); expect(h.root.querySelector<HTMLElement>('.shell')!.dataset.screen).toBe('settings');
+  expect(h.root.querySelector<HTMLDetailsElement>('.settings-tuning')!.open).toBe(true);
+  h.click('[data-panel-size=wide]'); expect(panel.width).toBe(580);
+  const grip = h.root.querySelector<HTMLButtonElement>('.resize-handle')!;
+  grip.dispatchEvent(new h.dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true }));
+  expect(panel.width).toBe(628);
+  h.click('.reset-panel-size'); expect(panel.width).toBe(450);
+  h.click('[data-tab=chat]'); expect(h.root.querySelector<HTMLElement>('.shell')!.dataset.screen).toBe('chat');
+});
