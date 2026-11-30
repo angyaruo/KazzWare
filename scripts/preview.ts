@@ -179,6 +179,21 @@ function view(){for(const e of state.story.timeline){const m=messages.find(m=>m.
 function reply(req,result){queueMicrotask(() => backendListener({...req,ok:true,result}));}
 let frontendReady=false;const startupReplies=[];
 function deliverBackend(payload){if(frontendReady)backendListener(payload);else startupReplies.push(payload)}
+let twitchWaveIdx = 0;
+const TWITCH_WAVES = [
+  [
+    { author: 'lighthouse_truther', badge: 'MOD', color: '#00f593', text: 'HE SAID THE LIGHT WAS BROKEN AND IT LITERALLY JUST TURNED INLAND modCheck' },
+    { author: 'elias_apologist', badge: 'SUB', color: '#9147ff', text: 'he is just protecting them!! let my shady lighthouse man live PogChamp' },
+    { author: 'KazzWare', badge: 'KAZZ', color: '#ff5866', text: 'bestie three knocks from inside a locked room is NEVER a good sign KEKW' },
+    { author: 'moth_enjoyer', color: '#58e6d9', text: 'DO NOT OPEN THAT DOOR NotLikeThis' },
+  ],
+  [
+    { author: 'brasskey_stan', badge: 'VIP', color: '#ff69b4', text: 'the tension on those stairs tho 👀👀 CatJam' },
+    { author: 'chat_backseater', color: '#ffaa00', text: 'grab the key and sprint down the lighthouse rn monkaS' },
+    { author: 'salt_and_fog', color: '#1d9bf0', text: 'who keeps replacing the broken glass??? OMEGALUL' },
+    { author: 'lurk_goblin', badge: 'SUB', color: '#bf94ff', text: 'if Elias says "let me answer" one more time im screaming ICANT' },
+  ],
+];
 const ctx = {
   frontendSessionId:'preview-document',
   deferReady(){},ready(){frontendReady=true;for(const payload of startupReplies.splice(0))backendListener(payload)},
@@ -188,7 +203,23 @@ const ctx = {
   async sendToBackend(req){
     if(req.action==='identity')return queueMicrotask(()=>deliverBackend({...req,client:'00000000-0000-4000-8000-000000000001'}));
     if(req.action==='cancel')chatGeneration++;
-    if(['cancelCommentary','cancel','heartbeat'].includes(req.action)) return reply(req,null);
+    if(['cancelCommentary','cancelTwitch','cancel','heartbeat'].includes(req.action)) return reply(req,null);
+    if(req.action === 'twitchTick'){
+      if(!state.settings.twitchEnabled) return reply(req,null);
+      await new Promise(r=>setTimeout(r,260));
+      const base = TWITCH_WAVES[twitchWaveIdx++ % TWITCH_WAVES.length];
+      const now = Date.now();
+      const added = base.map((m,i)=>({...m, id:'tw-'+now+'-'+i, at:now+i}));
+      state.twitchViewers = 1280 + (twitchWaveIdx * 47) % 320;
+      state.twitchMessages = [...state.twitchMessages.slice(-76), ...added];
+      return reply(req,{viewers:state.twitchViewers, messages:added});
+    }
+    if(req.action === 'twitchSay'){
+      const msg = {id:'tw-you-'+Date.now(), author:'You', badge:'LIVE', color:'#ff5866', text:String(req.data.text||'').slice(0,280), at:Date.now(), own:true};
+      state.twitchMessages = [...state.twitchMessages.slice(-79), msg];
+      return reply(req,{viewers:state.twitchViewers, messages:[msg]});
+    }
+    if(req.action === 'twitchClear'){ state.twitchMessages = []; }
     if(req.action === 'commentary'){const key=JSON.stringify(req.data);if(!state.settings.commentaryEnabled||commentarySeen.has(key))return reply(req,null);commentarySeen.add(key);state.commentaryCount++;if(state.commentaryCount<state.settings.commentaryInterval)return reply(req,null);state.commentaryCount=0;return reply(req,"Sure. Knock back. What's the worst that could fucking happen?")}
     if(req.action === 'resetChat'){state.turns=[];state.conversation.title='New conversation'}
     if(req.action === 'newConversation'){if(state.turns.length)state.conversations.push({...state.conversation,turns:structuredClone(state.turns)});state.turns=[];state.conversation={id:String(Date.now()),title:'New conversation',createdAt:Date.now(),updatedAt:Date.now()}}
@@ -252,6 +283,6 @@ window.addEventListener('pagehide',teardown,{once:true});
 const body = script.replace('LIMIT_REPLY', limitReply.toString()).replace('FRONTEND_URL', JSON.stringify(frontend)).replace('INITIAL_STATE', JSON.stringify(state));
 await mkdir(dirname(destination), { recursive: true });
 await Bun.write(destination, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KazzWare / Floating companion preview</title><style>
-*{box-sizing:border-box}body{margin:0;background:#24292e;background-image:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px);background-size:32px 32px;color:#d7e0e5;font:13px/1.5 system-ui,sans-serif}.preview-tools{max-height:calc(100dvh - 60px);overflow:auto;position:fixed;left:28px;top:30px;width:225px;padding:18px;border:1px solid #71818a;background:#13191e}.preview-tools h1{font-size:22px;margin:0 0 10px}.preview-tools p{color:#afbfc8}.preview-tools button,.preview-tools select{display:block;width:100%;padding:10px;margin-top:10px;color:#eaf2f6;background:#26353f;border:1px solid #657d8b;border-radius:4px}.panel-wrap{position:fixed;right:26px;top:12px;max-height:calc(100dvh - 24px)}.pet-wrap{position:fixed;bottom:20px;left:275px}.panel-wrap.fullscreen{inset:0;max-height:100dvh;z-index:2}.widget-content{width:100%;height:100%;pointer-events:auto}.story-shell{position:fixed;left:280px;top:30px;bottom:25px;right:28px;display:flex;flex-direction:column;background:#101319;border:1px solid #3c444e;border-radius:12px}.story-shell>header{padding:15px 22px;border-bottom:1px solid #343a43;color:#869ca9;font:10px monospace}.story-shell output{display:block;color:#bce9f3;margin-top:4px}#story{overflow:auto;flex:1;min-height:0;padding:24px;scrollbar-width:thin}#story article{margin:0 0 28px;padding:24px;border:1px solid #363f4c;border-left:3px solid #777fa7;border-radius:8px;background:#181d24;max-width:700px}#story h2{font-size:13px;color:#bcbcd6;margin:0 0 18px}#story p{white-space:pre-wrap;font:16px/1.8 Georgia,serif;max-width:560px;color:#c7cbd0}#story button{padding:6px 9px;background:#252c36;color:#b9c6d2;border:1px solid #4b5562;font-size:10px;margin-top:16px}.native-composer{padding:15px 22px;border-top:1px solid #3c444e}.native-composer input{background:#202630;color:#eee;padding:12px;width:100%;border:1px solid #52606c;border-radius:7px}.pet-wrap[hidden],.panel-wrap[hidden]{display:none}@media(max-width:900px){.story-shell{left:16px;right:16px;top:150px}.preview-tools{position:relative;left:16px;top:10px;width:calc(100% - 32px);padding:10px;display:flex;gap:8px;align-items:center}.preview-tools{flex-wrap:wrap}.preview-tools button,.preview-tools select{flex:1;min-width:70px}.preview-tools h1{font-size:14px;white-space:nowrap}.preview-tools p{display:none}.preview-tools button,.preview-tools select{font-size:10px;padding:8px;margin:0}.pet-wrap{left:auto;right:12px}}@media(max-width:600px){.story-shell{inset:110px 6px 8px}.preview-tools{left:12px;top:12px;width:calc(100% - 24px)}.pet-wrap{left:auto;right:20px;bottom:30px;z-index:1}}
+*{box-sizing:border-box}body{margin:0;background:#24292e;background-image:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px);background-size:32px 32px;color:#d7e0e5;font:13px/1.5 system-ui,sans-serif}.preview-tools{max-height:calc(100dvh - 60px);overflow:auto;position:fixed;left:28px;top:30px;width:225px;padding:18px;border:1px solid #71818a;background:#13191e}.preview-tools h1{font-size:22px;margin:0 0 10px}.preview-tools p{color:#afbfc8}.preview-tools button,.preview-tools select{display:block;width:100%;padding:10px;margin-top:10px;color:#eaf2f6;background:#26353f;border:1px solid #657d8b;border-radius:4px}.panel-wrap{position:fixed;right:26px;top:12px;max-height:calc(100dvh - 24px);z-index:2}.pet-wrap{position:fixed;bottom:20px;left:275px;z-index:2;max-width:calc(100vw - 16px)}.panel-wrap.fullscreen{inset:0;max-height:100dvh;z-index:2}.widget-content{width:100%;height:100%;pointer-events:auto}.story-shell{position:fixed;left:280px;top:30px;bottom:25px;right:28px;display:flex;flex-direction:column;background:#101319;border:1px solid #3c444e;border-radius:12px}.story-shell>header{padding:15px 22px;border-bottom:1px solid #343a43;color:#869ca9;font:10px monospace}.story-shell output{display:block;color:#bce9f3;margin-top:4px}#story{overflow:auto;flex:1;min-height:0;padding:24px;scrollbar-width:thin}#story article{margin:0 0 28px;padding:24px;border:1px solid #363f4c;border-left:3px solid #777fa7;border-radius:8px;background:#181d24;max-width:700px}#story h2{font-size:13px;color:#bcbcd6;margin:0 0 18px}#story p{white-space:pre-wrap;font:16px/1.8 Georgia,serif;max-width:560px;color:#c7cbd0}#story button{padding:6px 9px;background:#252c36;color:#b9c6d2;border:1px solid #4b5562;font-size:10px;margin-top:16px}.native-composer{padding:15px 22px;border-top:1px solid #3c444e}.native-composer input{background:#202630;color:#eee;padding:12px;width:100%;border:1px solid #52606c;border-radius:7px}.pet-wrap[hidden],.panel-wrap[hidden]{display:none}@media(max-width:900px){.story-shell{left:16px;right:16px;top:150px}.preview-tools{position:relative;left:16px;top:10px;width:calc(100% - 32px);padding:10px;display:flex;gap:8px;align-items:center}.preview-tools{flex-wrap:wrap}.preview-tools button,.preview-tools select{flex:1;min-width:70px}.preview-tools h1{font-size:14px;white-space:nowrap}.preview-tools p{display:none}.preview-tools button,.preview-tools select{font-size:10px;padding:8px;margin:0}.pet-wrap{left:auto;right:12px}}@media(max-width:600px){.story-shell{inset:110px 6px 8px}.preview-tools{left:12px;top:12px;width:calc(100% - 24px)}.pet-wrap{left:auto;right:20px;bottom:30px;z-index:1}}
 </style></head><body><aside class="preview-tools"><h1>KazzWare 0.7.6</h1><p>Interactive UI preview. Sample story only. Scroll the chat to test Follow view. Highlight native prose for a quick edit. Open fandom pages beneath messages. Drag Kazz or the menu title. Enable Commentary from Home, close Kazz and tap Sample swipe to test the bubble. No AI calls or saved data.</p><button id="reopen">Open KazzWare</button><select id="switch" aria-label="Sample chat"><option value="demo-chat">Blackwater</option><option value="other-chat">The last train</option><option value="">No active chat</option></select><button id="comment-demo">Sample swipe</button><button id="restart">Reset preview</button></aside><section class="story-shell"><header>BLACKWATER / SAMPLE CHAT <output id="native-result" aria-live="polite"></output></header><div id="story" tabindex="0" aria-label="Native chat preview"></div><div class="native-composer"><input placeholder="Native chat input · click-through test" aria-label="Native chat input"></div></section><div id="stage"></div><script type="module">${body.replaceAll('</script', '<\\/script')}</script></body></html>`);
 console.log(`Preview written to ${destination}`);

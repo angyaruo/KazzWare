@@ -23,8 +23,9 @@ import { mountMerger, renderTimeline, STORY_CSS, type StoryUI } from './story-ui
 import { nativeRange } from './native-selection';
 import { selectionPrompt } from './selection-prompt';
 import { inlineGallery } from './inline-gallery';
+import { createTwitchController, renderTwitchMessageHTML, renderTwitchTab, TWITCH_CSS } from './twitch-ui';
 
-type Tab = 'home' | 'edit' | 'slop' | 'chat' | 'gallery' | 'notebook' | 'settings' | 'timeline' | 'swipes' | 'commentary' | 'naming';
+type Tab = 'home' | 'edit' | 'slop' | 'chat' | 'gallery' | 'twitch' | 'notebook' | 'settings' | 'timeline' | 'swipes' | 'commentary' | 'naming';
 type SizePreset = 'compact' | 'standard' | 'wide';
 
 const SIZE_PRESETS: Record<SizePreset, PanelDimensions> = {
@@ -41,6 +42,7 @@ const TABS: [Tab, string][] = [
   ['edit', 'Editor'],
   ['timeline', 'Summary+'],
   ['gallery', 'Gallery'],
+  ['twitch', 'Twitch'],
   ['swipes', 'Swipes'],
   ['slop', 'De-slop'],
   ['notebook', 'Notebook'],
@@ -111,7 +113,7 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
   let marked: Element | null = null; let hovered: Element | null = null;
   let chatStream: ChatStream | undefined;
   let direction = ''; let askDraft = ''; let slopDraft: string | undefined; let settingsDraft: Settings | undefined;
-  let timelineShown = 30; let commentaryDraft: Partial<Settings> = {}, namingDraft: Partial<Settings> = {};
+  let timelineShown = 30; let commentaryDraft: Partial<Settings> = {}, namingDraft: Partial<Settings> = {}, twitchDraft: Partial<Settings> = {};
   let expandSettingsTuning = false;
   let pageId = ''; let frame: SpindleSandboxFrameHandle | undefined; let status = 'Open a chat to wake Kazz.'; let error = false; let busy = 0;
 
@@ -132,11 +134,12 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
   panel.root.style.touchAction = 'pan-y';
 
   const petRoot = mascot.root.attachShadow({ mode: 'open' });
-  petRoot.innerHTML = `<style>${CSS}</style><button class="mascot" aria-label="Open KazzWare"><img draggable="false" alt="Kazz, a silver-haired cyber-scorpion companion"><span class="dot"></span></button>`;
+  petRoot.innerHTML = `<style>${CSS}${TWITCH_CSS}</style><button class="mascot" aria-label="Open KazzWare"><img draggable="false" alt="Kazz, a silver-haired cyber-scorpion companion"><span class="dot"></span></button><section class="twitch-screen" aria-label="Live Twitch chat" hidden></section>`;
   const petButton = petRoot.querySelector('button')!; const petImage = petRoot.querySelector('img')!;
+  const twitchScreen = petRoot.querySelector<HTMLElement>('.twitch-screen')!;
 
   const root = panel.root.attachShadow({ mode: 'open' });
-  root.innerHTML = `<style>${CSS}${STORY_CSS}${CHAT_CSS}</style><section class="shell" data-screen="home" aria-label="KazzWare">
+  root.innerHTML = `<style>${CSS}${STORY_CSS}${CHAT_CSS}${TWITCH_CSS}</style><section class="shell" data-screen="home" aria-label="KazzWare">
     <header class="top">
       <div class="title" role="button" tabindex="0" aria-label="Move KazzWare menu; drag or use arrow keys" title="Drag to move · arrow keys also work">
         <div class="brand-line"><span class="hazard" aria-hidden="true">☣</span><span class="brand">KAZZWARE<em>.exe</em></span><span class="badge">FRIENDLY MALWARE</span></div>
@@ -304,7 +307,8 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
     tab = next;
     tickClock();
     resize();
-    if (!opened) openBeside(mascot, panel, panelWidth, panelHeight, launcher.width());
+    const launcherWidth = view?.state.settings.twitchEnabled ? (mascot.root.offsetWidth || view.state.settings.twitchWidth) : launcher.width();
+    if (!opened) openBeside(mascot, panel, panelWidth, panelHeight, launcherWidth);
     opened = true;
     panel.setVisible(!!chatId);
     render();
@@ -315,7 +319,10 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
   function hide() {
     panelDrag.cancel(); panelResize.cancel(); for (const drag of artDrags) drag.cancel();
     stopPicking(); opened = false; invalidateSelection(); clearTimeout(followTimer);
-    markTarget(); panel.setVisible(false); paintStatus(); petButton.focus();
+    markTarget(); panel.setVisible(false); paintStatus();
+    twitch.sync(view);
+    if (view?.state.settings.twitchEnabled) petRoot.querySelector<HTMLElement>('.twitch-open')?.focus();
+    else petButton.focus();
   }
 
   petButton.addEventListener('click', () => opened ? hide() : show());
@@ -338,8 +345,13 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
   function resetWidgetPosition() {
     petDrag.cancel(); panelDrag.cancel(); panelResize.cancel(); for (const drag of artDrags) drag.cancel();
     launcher.reset();
+    if (view?.state.settings.twitchEnabled) {
+      const vh = window.visualViewport?.height || window.innerHeight;
+      mascot.moveTo(Math.max(8, window.innerWidth - view.state.settings.twitchWidth - 24), Math.max(8, vh - view.state.settings.twitchHeight - 24));
+      twitch.syncSize();
+    }
     panel.moveTo(Math.max(8, window.innerWidth - panelWidth - 24), 24);
-    hide(); notify('Kazz is back beside the chat.');
+    hide(); notify(view?.state.settings.twitchEnabled ? 'Twitch chat screen reset.' : 'Kazz is back beside the chat.');
   }
 
   if (ctx.registerMessageAction) {
@@ -455,6 +467,32 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
   disposers.push(() => chatter.destroy());
   const thinker = typingBubble(ctx, mascot.root, { active: () => !!chatStream, visible: () => !!chatId && !opened, width: () => view?.state.settings.commentaryWidth });
   disposers.push(() => thinker.destroy());
+  let liveTwitchMessages: import('./shared').TwitchMessage[] = [];
+  const twitch = createTwitchController({
+    widget: mascot,
+    screen: twitchScreen,
+    petButton,
+    visible: () => !!chatId && !opened,
+    hasChat: () => !!chatId,
+    settings: () => view?.state.settings,
+    rpc,
+    openMenu(nextTab = 'home') { show(nextTab); },
+    saveDimensions(dims) {
+      if (!view) return;
+      void run('settings', { settings: { ...view.state.settings, twitchWidth: dims.width, twitchHeight: dims.height } }, `Twitch screen resized to ${dims.width}×${dims.height}.`);
+    },
+    onUpdate(messages) {
+      liveTwitchMessages = messages;
+      if (tab === 'twitch') {
+        const feed = body.querySelector('.twitch-preview-feed');
+        const count = body.querySelector('.twitch-preview-head span:last-child');
+        if (feed) { feed.innerHTML = messages.slice(-12).map(renderTwitchMessageHTML).join('') || '<span class="muted">No stream chat yet.</span>'; feed.scrollTop = feed.scrollHeight; }
+        if (count) count.textContent = `${messages.length} lines`;
+      }
+    },
+    error: text => notify(text, true),
+  });
+  disposers.push(() => twitch.destroy());
   const prompt = selectionPrompt(ctx.dom, {
     available: () => !!chatId && !!view && !busy && !destroyed && !picking,
     load: id => rpc<Message>('message', { messageId: id }), pin: pinTarget,
@@ -477,7 +515,7 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
     const vh = window.visualViewport?.height || window.innerHeight;
     const width = Math.max(Math.min(330, window.innerWidth - 16), Math.min(targetDims.width, window.innerWidth - 16));
     const height = Math.max(160, Math.min(desiredHeight, vh - 24));
-    panelWidth = width; panelHeight = height; panel.setSize(width, height); launcher.sync(!!event);
+    panelWidth = width; panelHeight = height; panel.setSize(width, height); launcher.sync(!!event); twitch.syncSize();
     const pos = panel.getPosition();
     panel.moveTo(Math.max(8, Math.min(pos.x, window.innerWidth - width - 8)), Math.max(8, Math.min(pos.y, vh - height - 8)));
     scheduleFollow();
@@ -489,10 +527,10 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
   function changeChat(value: unknown) {
     const next = value && typeof value === 'object' && 'chatId' in value ? (value as { chatId: string | null }).chatId : null;
     if (next === chatId && view) return;
-    prompt.reset(); chatter.reset(); inline.clear(); petDrag.cancel(); panelDrag.cancel(); panelResize.cancel();
+    prompt.reset(); chatter.reset(); twitch.reset(); liveTwitchMessages = []; inline.clear(); petDrag.cancel(); panelDrag.cancel(); panelResize.cancel();
     for (const item of pending.values()) { clearTimeout(item.timer); item.reject(new Error('Chat changed.')); } pending.clear();
     stopPicking(); following = true; invalidateSelection(); clearTimeout(followTimer);
-    binding = nextId(); chatId = next; view = undefined; target = undefined; range = undefined; direction = ''; askDraft = ''; chatStream = undefined; slopDraft = undefined; settingsDraft = undefined; pageId = ''; timelineShown = 30; commentaryDraft = {}; namingDraft = {}; busy = 0;
+    binding = nextId(); chatId = next; view = undefined; target = undefined; range = undefined; direction = ''; askDraft = ''; chatStream = undefined; slopDraft = undefined; settingsDraft = undefined; pageId = ''; timelineShown = 30; commentaryDraft = {}; namingDraft = {}; twitchDraft = {}; busy = 0;
     frame?.destroy(); frame = undefined; mascot.setVisible(!!chatId); panel.setVisible(!!chatId && opened); inputAction.setEnabled(!!chatId);
     render();
     if (chatId) void run('bind', {}, 'Kazz is here. Pick a message or ask a favor.'); else { void rpc('bind').catch(() => {}); notify('Open a chat to wake Kazz.'); }
@@ -511,9 +549,9 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
     if (!chatId || !view || ![view.state.settings.autoName, view.state.settings.timelineAuto, view.state.settings.spoilersEnabled].some(Boolean)) return;
     void run('storyTick', { messageId: id, countNew }, 'Kazz’s story notes are up to date.');
   };
-  disposers.push(ctx.events.on('MESSAGE_SENT', payload => { const event = payload as { chatId?: string; message?: Message }; if (event.chatId === chatId && event.message?.content.trim()) autoStory(event.message.id, true); }));
-  disposers.push(ctx.events.on('GENERATION_ENDED', payload => { const event = payload as { chatId?: string; messageId?: string; generationType?: string; error?: unknown }; if (event.chatId === chatId && event.messageId && !event.error && ['normal', 'continue', 'regenerate', 'swipe', 'impersonate'].includes(event.generationType || 'normal')) autoStory(event.messageId, event.generationType === 'normal' || event.generationType === 'impersonate'); }));
-  for (const eventName of ['MESSAGE_SWIPED', 'SWIPE_EDITED', 'MESSAGE_EDITED'] as const) disposers.push(ctx.events.on(eventName, payload => { const event = payload as { chatId?: string; message?: Message }; if (event.chatId === chatId && event.message?.content.trim()) autoStory(event.message.id, false); }));
+  disposers.push(ctx.events.on('MESSAGE_SENT', payload => { const event = payload as { chatId?: string; message?: Message }; if (event.chatId === chatId && event.message?.content.trim()) { autoStory(event.message.id, true); twitch.onStoryActivity(event.message.id); } }));
+  disposers.push(ctx.events.on('GENERATION_ENDED', payload => { const event = payload as { chatId?: string; messageId?: string; generationType?: string; error?: unknown }; if (event.chatId === chatId && event.messageId && !event.error && ['normal', 'continue', 'regenerate', 'swipe', 'impersonate'].includes(event.generationType || 'normal')) { autoStory(event.messageId, event.generationType === 'normal' || event.generationType === 'impersonate'); twitch.onStoryActivity(event.messageId); } }));
+  for (const eventName of ['MESSAGE_SWIPED', 'SWIPE_EDITED', 'MESSAGE_EDITED'] as const) disposers.push(ctx.events.on(eventName, payload => { const event = payload as { chatId?: string; message?: Message }; if (event.chatId === chatId && event.message?.content.trim()) { autoStory(event.message.id, false); twitch.onStoryActivity(event.message.id); } }));
 
   function button(selector: string, handler: () => void) { body.querySelector(selector)?.addEventListener('click', handler); }
   function heading(code: string, title: string, tag: string) {
@@ -535,13 +573,19 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
       b.setAttribute('aria-current', active ? 'page' : 'false');
       if (active && typeof b.scrollIntoView === 'function') b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
-    if (!view) { body.innerHTML = '<p class="empty">Connecting to this chat…</p>'; paintStatus(); return; }
+    if (!view) { body.innerHTML = '<p class="empty">Connecting to this chat…</p>'; twitch.sync(undefined); paintStatus(); return; }
     launcher.sync();
+    twitch.sync(view);
     if (tab === 'home') renderHome();
     if (tab === 'edit') renderEditor();
     if (tab === 'slop') renderSlop();
     if (tab === 'chat') renderChat();
     if (tab === 'gallery') renderGallery();
+    if (tab === 'twitch') renderTwitchTab(body, storyUI, twitchDraft, draft => { twitchDraft = draft; }, {
+      burst: () => twitch.burst('manual'),
+      clear: () => { void run('twitchClear', {}, 'Twitch stream chat cleared.'); },
+      liveMessages: () => liveTwitchMessages.length ? liveTwitchMessages : view!.state.twitchMessages,
+    });
     if (tab === 'notebook') renderNotebook();
     if (tab === 'settings') renderSettings();
     if (tab === 'commentary') renderFeatureControls(body, storyUI, tab, commentaryDraft, draft => { commentaryDraft = draft; });
@@ -556,7 +600,7 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
   function renderHome() {
     const s = view!.state.settings;
     const shard = (key: Tab, label: string, tier: 'tier-core' | 'tier-tool' | 'tier-tweak', light?: boolean) => {
-      const on = key === 'commentary' ? s.commentaryEnabled : key === 'naming' ? s.autoName : s.galleryEnabled;
+      const on = key === 'commentary' ? s.commentaryEnabled : key === 'naming' ? s.autoName : key === 'twitch' ? s.twitchEnabled : s.galleryEnabled;
       return `<button class="shard ${tier} shard-${key}" data-go="${key}"><span class="shard-ico">${icon(key)}</span><span class="shard-label">${label}</span>${light ? `<i class="feature-light ${on ? 'on' : ''}" aria-label="${on ? 'On' : 'Off'}"></i>` : ''}</button>`;
     };
     const leftWing = [
@@ -569,6 +613,7 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
       shard('chat', 'Chat', 'tier-core'),
       shard('timeline', 'Summary+', 'tier-core'),
       shard('gallery', 'Gallery', 'tier-core', true),
+      shard('twitch', 'Twitch', 'tier-tool', true),
     ].join('');
     const dock = [
       shard('commentary', 'Commentary', 'tier-tweak', true),
@@ -722,7 +767,7 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
       </div>
       <div class="tier-card">
         <fieldset style="margin-top:0"><legend>Window size</legend><div class="segments window-sizes" aria-label="Window size">${(['compact', 'standard', 'wide'] as SizePreset[]).map(preset => `<button type="button" data-panel-size="${preset}" aria-pressed="${!customSize && sizePreset === preset}">${preset[0].toUpperCase() + preset.slice(1)}</button>`).join('')}</div><small>${customSize ? `Custom size: ${panelWidth}×${panelHeight}. Drag the bottom-right grip anytime.` : 'Drag the bottom-right grip on any tool screen to resize freely.'}</small></fieldset>
-        <fieldset class="widget-style-field"><legend>Widget style</legend><div class="segments widget-styles" aria-label="Widget style">${[['auto', 'Auto'], ['peeking', 'Peeking'], ['floating', 'Floating']].map(([key, label]) => `<button type="button" data-widget-style="${key}" aria-pressed="${s.widgetStyle === key}">${label}</button>`).join('')}</div><small>Auto peeks on small screens. Drag the peeker to either edge.</small></fieldset>
+        <fieldset class="widget-style-field"><legend>Widget style</legend><div class="segments widget-styles" aria-label="Widget style">${[['auto', 'Auto'], ['peeking', 'Peeking'], ['floating', 'Floating']].map(([key, label]) => `<button type="button" data-widget-style="${key}" aria-pressed="${s.widgetStyle === key}">${label}</button>`).join('')}</div><small>${s.twitchEnabled ? 'Twitch chat screen mode is replacing Kazz’s launcher widget (toggle in Twitch tab).' : 'Auto peeks on small screens. Drag the peeker to either edge.'}</small></fieldset>
         <label class="field" style="margin-bottom:4px">Mascot size (<output class="size-value">${s.mascotSize}</output> px)<input class="size" type="range" min="70" max="180" value="${s.mascotSize}"></label>
         <div class="row" style="margin-top:10px"><button type="button" class="quiet-btn recover-widget">Reset widget position</button><button type="button" class="quiet-btn reset-panel-size">Reset window size</button></div>
       </div>

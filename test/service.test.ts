@@ -207,3 +207,29 @@ test('stored legacy widget preferences migrate without changing saved chat data'
   expect(f.state().settings.widgetStyle).toBe('peeking'); expect(f.state().turns[0].content).toBe('Keep this conversation');
   expect(f.modelInputs).toHaveLength(0); expect(f.updates).toHaveLength(0);
 });
+
+test('twitch chat is opt-in, validates generated messages, supports broadcaster chat, and isolates cancellation', async () => {
+  const f = fake(); await f.ready();
+  expect((await f.request('twitchTick', { reason: 'manual' })).result).toBeNull();
+  expect(f.modelInputs).toHaveLength(0);
+  await f.request('settings', { settings: { ...f.state().settings, twitchEnabled: true, twitchMood: 'shippers' } });
+  f.outputs.push('{"viewers":2450,"messages":[{"author":"mod_kazz","badge":"MOD","color":"#00f593","text":"they are standing SO close KEKW"},{"author":"shipper99","badge":"INVALID","text":"kiss already PogChamp"}]}');
+  const tick = await f.request('twitchTick', { reason: 'message' });
+  expect(tick.ok).toBe(true);
+  expect(f.state().twitchViewers).toBe(2450);
+  expect(f.state().twitchMessages).toHaveLength(2);
+  expect(f.state().twitchMessages[0].badge).toBe('MOD');
+  expect(f.state().twitchMessages[1].badge).toBeUndefined();
+  const say = await f.request('twitchSay', { text: 'calm down chat' });
+  expect(say.ok).toBe(true);
+  expect(f.state().twitchMessages.at(-1)).toMatchObject({ author: 'You', badge: 'LIVE', own: true, text: 'calm down chat' });
+  await f.request('twitchClear');
+  expect(f.state().twitchMessages).toHaveLength(0);
+  const gate = deferred(); f.setGate(() => gate.promise);
+  f.outputs.push('{"viewers":3000,"messages":[{"author":"late","text":"stale"}]}');
+  const inflight = f.request('twitchTick', { reason: 'periodic' });
+  await until(() => f.modelInputs.length === 2);
+  await f.request('cancelTwitch'); gate.resolve();
+  expect((await inflight).ok).toBe(false);
+  expect(f.state().twitchMessages).toHaveLength(0);
+});

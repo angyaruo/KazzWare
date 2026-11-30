@@ -1,6 +1,6 @@
 // src/shared.ts
 var CHANNEL = "kazzware.v1";
-var DEFAULTS = { connectionId: "", maxOutputTokens: 8192, chatMaxWords: 80, slop: ["a shiver ran down", "a testament to", "couldn’t help but", "could not help but", "orbs"], wholeWords: true, galleryEnabled: false, commentaryEnabled: false, commentaryDuration: 14, commentaryWidth: 280, commentaryInterval: 1, mobilePeek: true, widgetStyle: "auto", interval: 5, format: "random", contextMessages: 30, mascotSize: 110, autoName: false, nameInterval: 20, timelineAuto: false, timelineInject: false, spoilersEnabled: false };
+var DEFAULTS = { connectionId: "", maxOutputTokens: 8192, chatMaxWords: 80, slop: ["a shiver ran down", "a testament to", "couldn’t help but", "could not help but", "orbs"], wholeWords: true, galleryEnabled: false, commentaryEnabled: false, commentaryDuration: 14, commentaryWidth: 280, commentaryInterval: 1, twitchEnabled: false, twitchInterval: 15, twitchTriggerOnMessage: true, twitchWidth: 300, twitchHeight: 360, twitchMood: "chaotic", mobilePeek: true, widgetStyle: "auto", interval: 5, format: "random", contextMessages: 30, mascotSize: 110, autoName: false, nameInterval: 20, timelineAuto: false, timelineInject: false, spoilersEnabled: false };
 function object(value) {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Expected an object.");
@@ -656,6 +656,8 @@ function mascotLayout(widget, button, image, settings) {
   }
   function sync(resized = false) {
     const preferences = settings();
+    if (preferences?.twitchEnabled)
+      return;
     const style = preferences?.widgetStyle ?? (preferences?.mobilePeek === false ? "floating" : "auto");
     const next = style === "peeking" || style === "auto" && window.innerWidth <= 600;
     const changed = next !== peeking;
@@ -783,6 +785,7 @@ var paths = {
   notebook: '<path d="M5 3h15v18H5ZM2 7h5M2 12h5M2 17h5M9 8h7M9 12h7"/>',
   naming: '<path d="M3 5h12l7 7-7 7H3Z"/><circle cx="16" cy="12" r="1"/><path d="M6 9v6M6 9h5M6 12h4"/>',
   commentary: '<path d="M3 4h18v12h-7l-5 5v-5H3Z"/><path d="M7 9v3M12 7v6M17 9v3"/>',
+  twitch: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3M7 9h6M7 13h9"/>',
   resize: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>'
 };
 function icon(name) {
@@ -3253,6 +3256,770 @@ function inlineGallery(dom, load, react) {
   };
 }
 
+// src/twitch-ui.ts
+var EMOTES = new Set([
+  "KEKW",
+  "LUL",
+  "OMEGALUL",
+  "PogChamp",
+  "monkaS",
+  "CatJam",
+  "PepeHands",
+  "NotLikeThis",
+  "Kappa",
+  "ICANT",
+  "Sadge",
+  "Clap",
+  "EZ",
+  "modCheck",
+  "LULE"
+]);
+var BADGE_CLASS = {
+  MOD: "mod",
+  VIP: "vip",
+  SUB: "sub",
+  KAZZ: "kazz",
+  LIVE: "live",
+  BOT: "bot",
+  OG: "og"
+};
+var formatViewers = (n) => n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n);
+function formatTwitchText(text) {
+  return escapeHTML(text).replace(/\b([A-Za-z]{2,16})\b/g, (token) => EMOTES.has(token) ? `<span class="tw-emote">${token}</span>` : token);
+}
+var TWITCH_CSS = `
+.twitch-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  border: 1px solid rgba(145, 71, 255, 0.48);
+  background: linear-gradient(160deg, rgba(16, 15, 24, 0.92), rgba(9, 10, 14, 0.95) 68%, rgba(28, 12, 22, 0.90));
+  backdrop-filter: blur(20px) saturate(1.15);
+  -webkit-backdrop-filter: blur(20px) saturate(1.15);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.62), 0 0 22px rgba(145, 71, 255, 0.16);
+  color: #efeff1;
+  font: 12.5px/1.42 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  overflow: hidden;
+  pointer-events: auto;
+}
+.twitch-screen[hidden] { display: none !important; }
+.twitch-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  background: rgba(24, 24, 32, 0.90);
+  border-bottom: 1px solid rgba(145, 71, 255, 0.28);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  flex-shrink: 0;
+}
+.twitch-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #eb0400;
+  color: #fff;
+  font: 800 9px/1.1 var(--mono);
+  letter-spacing: .06em;
+}
+.twitch-live.paused { background: #3f4450; color: #c7cdd6; }
+.twitch-live i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff;
+  display: inline-block;
+}
+.twitch-live:not(.paused) i { animation: pulse 1.3s ease-in-out infinite; }
+.twitch-title {
+  font: 700 10.5px/1 var(--mono);
+  letter-spacing: .06em;
+  color: #dedee3;
+  white-space: nowrap;
+}
+.twitch-viewers {
+  margin-right: auto;
+  font: 600 10px/1 var(--mono);
+  color: #bf94ff;
+  white-space: nowrap;
+}
+.twitch-head-btns {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.twitch-head-btns button {
+  min-height: 24px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #efeff1;
+  font-size: 12px;
+  line-height: 1;
+}
+.twitch-head-btns button:hover:enabled {
+  border-color: #9147ff;
+  background: rgba(145, 71, 255, 0.24);
+  box-shadow: none;
+}
+
+.twitch-log-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.twitch-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(145, 71, 255, 0.5) transparent;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.twitch-log::-webkit-scrollbar { width: 4px; }
+.twitch-log::-webkit-scrollbar-thumb { background: rgba(145, 71, 255, 0.5); border-radius: 4px; }
+.twitch-msg {
+  overflow-wrap: anywhere;
+  line-height: 1.42;
+  padding: 2px 4px;
+  border-radius: 5px;
+  animation: tw-in .18s ease-out;
+}
+.twitch-msg.own {
+  background: rgba(255, 88, 102, 0.12);
+  border-left: 2px solid #ff5866;
+  padding-left: 6px;
+}
+.tw-badge {
+  display: inline-block;
+  vertical-align: 1px;
+  margin-right: 4px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font: 800 8.5px/1.2 var(--mono);
+  letter-spacing: .04em;
+  background: #3a3d48;
+  color: #fff;
+}
+.tw-badge.mod { background: #00ad03; color: #051806; }
+.tw-badge.vip { background: #e005b9; color: #fff; }
+.tw-badge.sub { background: #9147ff; color: #fff; }
+.tw-badge.kazz { background: #ff5866; color: #090a0e; }
+.tw-badge.live { background: #eb0400; color: #fff; }
+.tw-author { font-weight: 700; }
+.tw-colon { color: #adadb8; margin-right: 4px; }
+.tw-emote {
+  display: inline-block;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(145, 71, 255, 0.22);
+  border: 1px solid rgba(145, 71, 255, 0.35);
+  color: #d8bfff;
+  font: 700 10.5px/1.35 var(--mono);
+}
+.twitch-empty {
+  margin: auto 4px;
+  text-align: center;
+  color: #adadb8;
+  font-size: 12px;
+  padding: 12px 10px;
+  border: 1px dashed rgba(145, 71, 255, 0.28);
+  border-radius: 8px;
+}
+.twitch-jump {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  min-height: 24px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid #9147ff;
+  background: rgba(14, 14, 20, 0.94);
+  color: #e6d6ff;
+  font-size: 10.5px;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+}
+
+.twitch-foot {
+  flex-shrink: 0;
+  padding: 6px 8px 5px;
+  background: rgba(18, 18, 25, 0.90);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.twitch-say-form {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.twitch-say-input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  min-height: 30px;
+  height: 30px;
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(7, 8, 12, 0.82);
+  color: #efeff1;
+}
+.twitch-say-input:focus { border-color: #9147ff; }
+.twitch-say-send {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 6px;
+  border: 1px solid #9147ff;
+  background: #9147ff;
+  color: #fff;
+  flex-shrink: 0;
+}
+.twitch-say-send:hover:enabled {
+  background: #a970ff;
+  border-color: #a970ff;
+  box-shadow: none;
+}
+.twitch-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 4px;
+  font: 500 9.5px/1.2 var(--mono);
+  color: #9b9ba8;
+}
+.twitch-meta-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.twitch-resize {
+  width: 16px;
+  height: 16px;
+  min-height: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #9b9ba8;
+  cursor: nwse-resize;
+  touch-action: none;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+.twitch-resize:hover:enabled { color: #bf94ff; background: transparent; border: 0; box-shadow: none; }
+
+/* Preview widget inside Twitch tab */
+.twitch-preview-box {
+  margin-top: 12px;
+  border: 1px solid rgba(145, 71, 255, 0.34);
+  border-radius: 10px;
+  background: rgba(12, 12, 18, 0.85);
+  overflow: hidden;
+}
+.twitch-preview-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px;
+  background: rgba(145, 71, 255, 0.12);
+  border-bottom: 1px solid rgba(145, 71, 255, 0.22);
+  font: 700 10px/1 var(--mono);
+  color: #d8bfff;
+}
+.twitch-preview-feed {
+  max-height: 156px;
+  overflow-y: auto;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+}
+
+@keyframes tw-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .twitch-msg, .twitch-live i { animation: none !important; }
+}
+`;
+function renderTwitchMessageHTML(m) {
+  const badge = m.badge ? `<span class="tw-badge ${BADGE_CLASS[m.badge] || ""}">${escapeHTML(m.badge)}</span>` : "";
+  const color = m.color && /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : "#bf94ff";
+  return `<div class="twitch-msg ${m.own ? "own" : ""}" data-tw-id="${escapeHTML(m.id)}">${badge}<span class="tw-author" style="color:${color}">${escapeHTML(m.author)}</span><span class="tw-colon">:</span><span>${formatTwitchText(m.text)}</span></div>`;
+}
+var RESIZE_SVG = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M11 3v8H3M11 7l-4 4"/></svg>`;
+function createTwitchController(options) {
+  const { screen, petButton, widget } = options;
+  screen.innerHTML = `
+    <header class="twitch-header" role="button" tabindex="0" aria-label="Move Twitch chat widget; drag or use arrow keys" title="Drag to move">
+      <span class="twitch-live"><i></i>LIVE</span>
+      <span class="twitch-title">STREAM CHAT</span>
+      <span class="twitch-viewers">1.2k</span>
+      <div class="twitch-head-btns">
+        <button class="twitch-pause" type="button" aria-label="Pause Twitch chat updates" title="Pause updates">⏸</button>
+        <button class="twitch-refresh" type="button" aria-label="React now" title="Burst chat now">↻</button>
+        <button class="twitch-config" type="button" aria-label="Twitch chat settings" title="Twitch settings">⚙</button>
+        <button class="twitch-open" type="button" aria-label="Open KazzWare menu" title="Open KazzWare">◱</button>
+      </div>
+    </header>
+    <div class="twitch-log-wrap">
+      <div class="twitch-log" role="log" aria-label="Live Twitch reactions"></div>
+      <button class="twitch-jump" type="button" hidden>New messages ↓</button>
+    </div>
+    <footer class="twitch-foot">
+      <form class="twitch-say-form">
+        <input class="twitch-say-input" type="text" maxlength="280" placeholder="Message stream chat…" aria-label="Send message to Twitch chat">
+        <button class="twitch-say-send" type="submit">Chat</button>
+      </form>
+      <div class="twitch-meta-row">
+        <span class="twitch-meta-status">Standby</span>
+        <button class="twitch-resize" type="button" aria-label="Resize Twitch chat screen" title="Drag corner to resize · double-click to reset">${RESIZE_SVG}</button>
+      </div>
+    </footer>`;
+  const header = screen.querySelector(".twitch-header");
+  const liveBadge = screen.querySelector(".twitch-live");
+  const viewersEl = screen.querySelector(".twitch-viewers");
+  const pauseBtn = screen.querySelector(".twitch-pause");
+  const refreshBtn = screen.querySelector(".twitch-refresh");
+  const configBtn = screen.querySelector(".twitch-config");
+  const openBtn = screen.querySelector(".twitch-open");
+  const logEl = screen.querySelector(".twitch-log");
+  const jumpBtn = screen.querySelector(".twitch-jump");
+  const form = screen.querySelector(".twitch-say-form");
+  const input = screen.querySelector(".twitch-say-input");
+  const statusEl = screen.querySelector(".twitch-meta-status");
+  const resizeGrip = screen.querySelector(".twitch-resize");
+  let epoch = 0, destroyed = false, paused = false, inFlight = false, pendingBurst = false;
+  let viewers = 1240;
+  let displayed = [];
+  let dripQueue = [];
+  const seen = new Set;
+  let pollTimer;
+  let dripTimer;
+  let eventTimer;
+  let clockTimer;
+  let nextWaveAt = 0;
+  let lastSize;
+  const isEnabled = () => options.hasChat() && !!options.settings()?.twitchEnabled;
+  const hasConnection = () => !!options.settings()?.connectionId;
+  const drag = draggable(header, widget);
+  const resize = resizable(resizeGrip, widget, () => {
+    const s = options.settings();
+    return { width: lastSize?.width ?? s?.twitchWidth ?? 300, height: lastSize?.height ?? s?.twitchHeight ?? 360 };
+  }, () => {
+    const vh = window.visualViewport?.height || window.innerHeight;
+    const pos = widget.getPosition();
+    return {
+      minWidth: Math.min(240, window.innerWidth - 16),
+      minHeight: Math.min(220, vh - 24),
+      maxWidth: Math.max(240, Math.min(480, window.innerWidth - Math.max(8, pos.x) - 8)),
+      maxHeight: Math.max(220, Math.min(580, vh - Math.max(8, pos.y) - 8))
+    };
+  }, (dims, committed) => {
+    lastSize = dims;
+    widget.setSize(dims.width, dims.height);
+    if (committed)
+      options.saveDimensions(dims);
+  }, () => {
+    lastSize = { width: 300, height: 360 };
+    widget.setSize(300, 360);
+    options.saveDimensions(lastSize);
+  });
+  header.querySelectorAll("button").forEach((b) => b.addEventListener("pointerdown", (ev) => ev.stopPropagation()));
+  screen.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+  function atBottom() {
+    return logEl.scrollHeight - logEl.clientHeight - logEl.scrollTop < 36;
+  }
+  function renderLog(scroll = atBottom()) {
+    if (!displayed.length) {
+      const msg = hasConnection() ? "Waiting for chatters to tune in…" : "Open Settings (⚙) and choose a connection to go live.";
+      logEl.innerHTML = `<div class="twitch-empty">${msg}</div>`;
+      jumpBtn.hidden = true;
+      return;
+    }
+    logEl.innerHTML = displayed.map(renderTwitchMessageHTML).join("");
+    if (scroll) {
+      logEl.scrollTop = logEl.scrollHeight;
+      jumpBtn.hidden = true;
+    } else {
+      jumpBtn.hidden = false;
+    }
+  }
+  logEl.addEventListener("scroll", () => {
+    if (atBottom())
+      jumpBtn.hidden = true;
+  });
+  jumpBtn.addEventListener("click", () => {
+    logEl.scrollTop = logEl.scrollHeight;
+    jumpBtn.hidden = true;
+  });
+  function updateMeta() {
+    viewersEl.textContent = `${formatViewers(viewers)} watching`;
+    liveBadge.classList.toggle("paused", paused || !hasConnection());
+    liveBadge.innerHTML = `<i></i>${paused ? "PAUSED" : hasConnection() ? "LIVE" : "OFFLINE"}`;
+    pauseBtn.textContent = paused ? "▶" : "⏸";
+    pauseBtn.title = paused ? "Resume stream updates" : "Pause stream updates";
+    pauseBtn.setAttribute("aria-label", paused ? "Resume Twitch chat updates" : "Pause Twitch chat updates");
+    if (!hasConnection())
+      statusEl.textContent = "Connection required in Settings";
+    else if (inFlight)
+      statusEl.textContent = "Chatters reacting…";
+    else if (paused)
+      statusEl.textContent = "Updates paused";
+    else if (nextWaveAt > Date.now())
+      statusEl.textContent = `Next wave in ${Math.max(1, Math.ceil((nextWaveAt - Date.now()) / 1000))}s`;
+    else
+      statusEl.textContent = `Every ${options.settings()?.twitchInterval ?? 15}s · Live`;
+  }
+  function clearTimers() {
+    clearTimeout(pollTimer);
+    pollTimer = undefined;
+    clearTimeout(dripTimer);
+    dripTimer = undefined;
+    clearTimeout(eventTimer);
+    eventTimer = undefined;
+    clearInterval(clockTimer);
+    clockTimer = undefined;
+    nextWaveAt = 0;
+  }
+  function appendMessage(msg) {
+    if (seen.has(msg.id))
+      return;
+    seen.add(msg.id);
+    if (seen.size > 200)
+      seen.delete(seen.values().next().value);
+    const stick = atBottom();
+    displayed = [...displayed.slice(-79), msg];
+    renderLog(stick);
+    options.onUpdate(displayed, viewers);
+  }
+  function runDrip(requestEpoch) {
+    clearTimeout(dripTimer);
+    if (destroyed || requestEpoch !== epoch || !dripQueue.length)
+      return;
+    const next = dripQueue.shift();
+    appendMessage(next);
+    if (!dripQueue.length)
+      return;
+    const s = options.settings();
+    const intervalMs = Math.max(5, s?.twitchInterval ?? 15) * 1000;
+    const gap = Math.max(650, Math.min(2400, Math.floor(intervalMs * 0.72 / (dripQueue.length + 1))));
+    dripTimer = setTimeout(() => runDrip(requestEpoch), gap);
+  }
+  function scheduleNextWave() {
+    clearTimeout(pollTimer);
+    clearInterval(clockTimer);
+    if (destroyed || !isEnabled() || paused || !hasConnection() || !options.visible() || document.hidden) {
+      nextWaveAt = 0;
+      updateMeta();
+      return;
+    }
+    const intervalMs = Math.max(5, options.settings()?.twitchInterval ?? 15) * 1000;
+    nextWaveAt = Date.now() + intervalMs;
+    updateMeta();
+    clockTimer = setInterval(updateMeta, 1000);
+    pollTimer = setTimeout(() => {
+      triggerWave("periodic");
+    }, intervalMs);
+  }
+  async function triggerWave(reason, messageId) {
+    if (destroyed || !isEnabled() || !hasConnection())
+      return;
+    if (paused && reason !== "manual")
+      return;
+    if (inFlight) {
+      if (reason === "message")
+        pendingBurst = true;
+      return;
+    }
+    const requestEpoch = epoch;
+    inFlight = true;
+    clearTimeout(pollTimer);
+    pollTimer = undefined;
+    nextWaveAt = 0;
+    updateMeta();
+    try {
+      const result = await options.rpc("twitchTick", { reason, ...messageId ? { messageId } : {} });
+      if (destroyed || requestEpoch !== epoch || !result)
+        return;
+      viewers = result.viewers;
+      if (reason === "manual" && result.messages.length) {
+        appendMessage(result.messages[0]);
+        dripQueue.push(...result.messages.slice(1));
+      } else {
+        dripQueue.push(...result.messages);
+      }
+      runDrip(requestEpoch);
+    } catch (err) {
+      if (!destroyed && requestEpoch === epoch)
+        options.error(`Twitch chat: ${err.message}`);
+    } finally {
+      if (requestEpoch === epoch) {
+        inFlight = false;
+        if (pendingBurst && !paused && !destroyed && isEnabled()) {
+          pendingBurst = false;
+          triggerWave("message");
+        } else {
+          scheduleNextWave();
+        }
+      }
+    }
+  }
+  function syncSize() {
+    if (!isEnabled())
+      return;
+    const s = options.settings();
+    const vh = window.visualViewport?.height || window.innerHeight;
+    const w = Math.max(Math.min(240, window.innerWidth - 16), Math.min(lastSize?.width ?? s?.twitchWidth ?? 300, window.innerWidth - 16));
+    const h = Math.max(180, Math.min(lastSize?.height ?? s?.twitchHeight ?? 360, vh - 24));
+    widget.setSize(w, h);
+    const pos = widget.getPosition();
+    widget.moveTo(Math.max(8, Math.min(pos.x, window.innerWidth - w - 8)), Math.max(8, Math.min(pos.y, vh - h - 8)));
+  }
+  function sync(view) {
+    const enabled = !!view?.state.settings.twitchEnabled && options.hasChat();
+    petButton.hidden = enabled;
+    screen.hidden = !enabled;
+    if (!enabled) {
+      ++epoch;
+      clearTimers();
+      dripQueue = [];
+      inFlight = false;
+      pendingBurst = false;
+      lastSize = undefined;
+      options.rpc("cancelTwitch").catch(() => {});
+      return;
+    }
+    if (view) {
+      lastSize = { width: view.state.settings.twitchWidth, height: view.state.settings.twitchHeight };
+      viewers = view.state.twitchViewers ?? viewers;
+      if (!view.state.twitchMessages.length && displayed.length && !dripQueue.length) {
+        displayed = [];
+        seen.clear();
+      } else {
+        for (const m of view.state.twitchMessages) {
+          if (!seen.has(m.id) && !dripQueue.some((q) => q.id === m.id)) {
+            seen.add(m.id);
+            displayed.push(m);
+          }
+        }
+        displayed = displayed.slice(-80);
+      }
+    }
+    syncSize();
+    renderLog();
+    updateMeta();
+    if (!paused && hasConnection() && options.visible() && !document.hidden) {
+      if (!displayed.length && !inFlight && !pollTimer)
+        triggerWave("periodic");
+      else if (!pollTimer && !inFlight)
+        scheduleNextWave();
+    } else {
+      clearTimeout(pollTimer);
+      pollTimer = undefined;
+      clearInterval(clockTimer);
+      clockTimer = undefined;
+      nextWaveAt = 0;
+      updateMeta();
+    }
+  }
+  pauseBtn.addEventListener("click", () => {
+    paused = !paused;
+    if (paused) {
+      ++epoch;
+      clearTimers();
+      dripQueue = [];
+      inFlight = false;
+      pendingBurst = false;
+      options.rpc("cancelTwitch").catch(() => {});
+      updateMeta();
+    } else {
+      scheduleNextWave();
+    }
+  });
+  refreshBtn.addEventListener("click", () => {
+    triggerWave("manual");
+  });
+  configBtn.addEventListener("click", () => options.openMenu("twitch"));
+  openBtn.addEventListener("click", () => options.openMenu("home"));
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const text = input.value.trim();
+    if (!text || !isEnabled() || destroyed)
+      return;
+    input.value = "";
+    const requestEpoch = epoch;
+    try {
+      const res = await options.rpc("twitchSay", { text });
+      if (destroyed || requestEpoch !== epoch || !res)
+        return;
+      viewers = res.viewers;
+      for (const m of res.messages)
+        appendMessage(m);
+    } catch (err) {
+      if (!destroyed && requestEpoch === epoch)
+        options.error(err.message);
+    }
+  });
+  const onVisibility = () => {
+    if (!isEnabled())
+      return;
+    if (document.hidden) {
+      clearTimeout(pollTimer);
+      pollTimer = undefined;
+      clearInterval(clockTimer);
+      clockTimer = undefined;
+      nextWaveAt = 0;
+      updateMeta();
+    } else if (!paused && options.visible() && !inFlight) {
+      scheduleNextWave();
+    }
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+  return {
+    sync,
+    syncSize,
+    burst: (reason = "manual", messageId) => void triggerWave(reason, messageId),
+    onStoryActivity(messageId) {
+      if (!isEnabled() || paused || !options.settings()?.twitchTriggerOnMessage || !hasConnection() || document.hidden)
+        return;
+      clearTimeout(eventTimer);
+      eventTimer = setTimeout(() => {
+        triggerWave("message", messageId);
+      }, 160);
+    },
+    reset() {
+      ++epoch;
+      clearTimers();
+      dripQueue = [];
+      displayed = [];
+      seen.clear();
+      inFlight = false;
+      pendingBurst = false;
+      paused = false;
+      lastSize = undefined;
+      options.rpc("cancelTwitch").catch(() => {});
+      renderLog(true);
+    },
+    destroy() {
+      destroyed = true;
+      ++epoch;
+      clearTimers();
+      drag.destroy();
+      resize.destroy();
+      document.removeEventListener("visibilitychange", onVisibility);
+    }
+  };
+}
+function renderTwitchTab(body, ui, draft, onDraft, actions) {
+  const s = { ...ui.view().state.settings, ...draft };
+  const messages = actions.liveMessages();
+  const moodList = [
+    ["chaotic", "Chaotic"],
+    ["shippers", "Shippers"],
+    ["backseat", "Backseat"],
+    ["chill", "Chill"]
+  ];
+  const sizePresets = [
+    [260, 300, "Small"],
+    [300, 360, "Medium"],
+    [360, 440, "Large"]
+  ];
+  body.innerHTML = `<div class="section-head"><div><div class="eyebrow">STREAM OVERLAY</div><h2>Twitch chat</h2></div><span class="badge">${s.twitchEnabled ? "LIVE WIDGET" : "OFF"}</span></div>
+    <form class="feature-form twitch-form">
+      <label class="check feature-toggle"><span>Replace Kazz widget with Twitch chat</span><input class="twitch-enabled" type="checkbox" role="switch" ${s.twitchEnabled ? "checked" : ""}></label>
+      <p class="muted" style="font-size:12px">Swaps Kazz’s floating mascot for a live Twitch chat screen reacting to your roleplay in real time.</p>
+      <div class="tier-card">
+        <label class="field" style="margin-top:0">Update every <output class="twitch-interval-value">${s.twitchInterval}</output> seconds<input class="twitch-interval" type="range" min="5" max="180" step="1" value="${s.twitchInterval}"></label>
+        <div class="segments twitch-interval-presets" aria-label="Interval presets">${[[5, "5s"], [15, "15s"], [30, "30s"], [60, "60s"]].map(([sec, label]) => `<button type="button" data-tw-sec="${sec}" aria-pressed="${s.twitchInterval === sec}">${label}</button>`).join("")}</div>
+        <label class="check" style="margin:12px 0 2px"><input class="twitch-on-message" type="checkbox" role="switch" ${s.twitchTriggerOnMessage ? "checked" : ""}>React immediately to new roleplay messages</label>
+      </div>
+      <details class="tweak-group">
+        <summary>Stream vibe & screen size</summary>
+        <fieldset style="margin-top:4px"><legend>Chat vibe</legend><div class="segments">${moodList.map(([key, label]) => `<button type="button" data-tw-mood="${key}" aria-pressed="${s.twitchMood === key}">${label}</button>`).join("")}</div></fieldset>
+        <fieldset style="margin-bottom:6px"><legend>Screen widget size</legend><div class="segments">${sizePresets.map(([w, h, label]) => `<button type="button" data-tw-w="${w}" data-tw-h="${h}" aria-pressed="${s.twitchWidth === w && s.twitchHeight === h}">${label}</button>`).join("")}</div><small>Drag the screen widget’s header to move or bottom-right corner to resize freely.</small></fieldset>
+      </details>
+      <div class="row" style="margin-top:12px"><button class="primary save-twitch" type="submit" data-mutate>Save preferences</button><button type="button" class="twitch-burst" ${s.twitchEnabled ? "" : "disabled"}>React now</button><button type="button" class="quiet-btn twitch-clear" data-mutate>Clear chat</button></div>
+    </form>
+    <div class="twitch-preview-box">
+      <div class="twitch-preview-head"><span>STREAM LOG PREVIEW</span><span>${messages.length} lines</span></div>
+      <div class="twitch-preview-feed">${messages.slice(-12).map(renderTwitchMessageHTML).join("") || '<span class="muted">No stream chat yet. Enable the widget and close this menu (or tap React now).</span>'}</div>
+    </div>`;
+  let mood = s.twitchMood;
+  let { twitchWidth: width, twitchHeight: height } = s;
+  const intervalInput = body.querySelector(".twitch-interval");
+  const intervalOut = body.querySelector(".twitch-interval-value");
+  const read = () => ({
+    twitchEnabled: body.querySelector(".twitch-enabled").checked,
+    twitchInterval: Number(intervalInput.value),
+    twitchTriggerOnMessage: body.querySelector(".twitch-on-message").checked,
+    twitchMood: mood,
+    twitchWidth: width,
+    twitchHeight: height
+  });
+  intervalInput.addEventListener("input", () => {
+    const val = Number(intervalInput.value);
+    intervalOut.textContent = String(val);
+    body.querySelectorAll("[data-tw-sec]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.twSec) === val)));
+    onDraft(read());
+  });
+  body.querySelector(".twitch-enabled").addEventListener("change", () => onDraft(read()));
+  body.querySelector(".twitch-on-message").addEventListener("change", () => onDraft(read()));
+  body.querySelectorAll("[data-tw-sec]").forEach((btn) => btn.addEventListener("click", () => {
+    intervalInput.value = btn.dataset.twSec;
+    intervalOut.textContent = btn.dataset.twSec;
+    body.querySelectorAll("[data-tw-sec]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+    onDraft(read());
+  }));
+  body.querySelectorAll("[data-tw-mood]").forEach((btn) => btn.addEventListener("click", () => {
+    mood = btn.dataset.twMood;
+    body.querySelectorAll("[data-tw-mood]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+    onDraft(read());
+  }));
+  body.querySelectorAll("[data-tw-w]").forEach((btn) => btn.addEventListener("click", () => {
+    width = Number(btn.dataset.twW);
+    height = Number(btn.dataset.twH);
+    body.querySelectorAll("[data-tw-w]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+    onDraft(read());
+  }));
+  body.querySelector(".twitch-burst").addEventListener("click", actions.burst);
+  body.querySelector(".twitch-clear").addEventListener("click", actions.clear);
+  body.querySelector("form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (ui.busy())
+      return;
+    const next = { ...ui.view().state.settings, ...read() };
+    onDraft({});
+    ui.run("settings", { settings: next }, next.twitchEnabled ? "Twitch chat widget enabled. Close the menu to watch it live." : "Kazz mascot restored.");
+  });
+}
+
 // src/frontend.ts
 var SIZE_PRESETS = {
   compact: { width: 390, height: 530 },
@@ -3267,6 +4034,7 @@ var TABS = [
   ["edit", "Editor"],
   ["timeline", "Summary+"],
   ["gallery", "Gallery"],
+  ["twitch", "Twitch"],
   ["swipes", "Swipes"],
   ["slop", "De-slop"],
   ["notebook", "Notebook"],
@@ -3287,7 +4055,7 @@ var HALO_SVG = `<svg class="hud-halo-svg" viewBox="0 0 240 240" aria-hidden="tru
   <circle cx="52" cy="174" r="2.2" fill="#ff5866"/>
   <circle cx="188" cy="174" r="2.2" fill="#eef2f7"/>
 </svg>`;
-var RESIZE_SVG = `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M11 3v8H3M11 7l-4 4"/></svg>`;
+var RESIZE_SVG2 = `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M11 3v8H3M11 7l-4 4"/></svg>`;
 function readSavedSize() {
   try {
     const raw = window.localStorage?.getItem(SIZE_STORAGE_KEY);
@@ -3350,7 +4118,7 @@ async function setup(ctx) {
   let slopDraft;
   let settingsDraft;
   let timelineShown = 30;
-  let commentaryDraft = {}, namingDraft = {};
+  let commentaryDraft = {}, namingDraft = {}, twitchDraft = {};
   let expandSettingsTuning = false;
   let pageId = "";
   let frame;
@@ -3375,11 +4143,12 @@ async function setup(ctx) {
   panel.root.style.userSelect = "text";
   panel.root.style.touchAction = "pan-y";
   const petRoot = mascot.root.attachShadow({ mode: "open" });
-  petRoot.innerHTML = `<style>${CSS}</style><button class="mascot" aria-label="Open KazzWare"><img draggable="false" alt="Kazz, a silver-haired cyber-scorpion companion"><span class="dot"></span></button>`;
+  petRoot.innerHTML = `<style>${CSS}${TWITCH_CSS}</style><button class="mascot" aria-label="Open KazzWare"><img draggable="false" alt="Kazz, a silver-haired cyber-scorpion companion"><span class="dot"></span></button><section class="twitch-screen" aria-label="Live Twitch chat" hidden></section>`;
   const petButton = petRoot.querySelector("button");
   const petImage = petRoot.querySelector("img");
+  const twitchScreen = petRoot.querySelector(".twitch-screen");
   const root = panel.root.attachShadow({ mode: "open" });
-  root.innerHTML = `<style>${CSS}${STORY_CSS}${CHAT_CSS}</style><section class="shell" data-screen="home" aria-label="KazzWare">
+  root.innerHTML = `<style>${CSS}${STORY_CSS}${CHAT_CSS}${TWITCH_CSS}</style><section class="shell" data-screen="home" aria-label="KazzWare">
     <header class="top">
       <div class="title" role="button" tabindex="0" aria-label="Move KazzWare menu; drag or use arrow keys" title="Drag to move · arrow keys also work">
         <div class="brand-line"><span class="hazard" aria-hidden="true">☣</span><span class="brand">KAZZWARE<em>.exe</em></span><span class="badge">FRIENDLY MALWARE</span></div>
@@ -3398,7 +4167,7 @@ async function setup(ctx) {
       <span></span>
       <button class="cancel-pick" hidden>Cancel pick</button>
       <button class="cancel" hidden>Stop</button>
-      <button class="resize-handle" type="button" aria-label="Resize KazzWare window; drag corner or use arrow keys" title="Drag corner to resize · double-click to reset">${RESIZE_SVG}</button>
+      <button class="resize-handle" type="button" aria-label="Resize KazzWare window; drag corner or use arrow keys" title="Drag corner to resize · double-click to reset">${RESIZE_SVG2}</button>
     </footer>
   </section>`;
   const clock = root.querySelector(".system-clock");
@@ -3611,8 +4380,9 @@ async function setup(ctx) {
     tab = next;
     tickClock();
     resize();
+    const launcherWidth = view?.state.settings.twitchEnabled ? mascot.root.offsetWidth || view.state.settings.twitchWidth : launcher.width();
     if (!opened)
-      openBeside(mascot, panel, panelWidth, panelHeight, launcher.width());
+      openBeside(mascot, panel, panelWidth, panelHeight, launcherWidth);
     opened = true;
     panel.setVisible(!!chatId);
     render();
@@ -3632,7 +4402,11 @@ async function setup(ctx) {
     markTarget();
     panel.setVisible(false);
     paintStatus();
-    petButton.focus();
+    twitch.sync(view);
+    if (view?.state.settings.twitchEnabled)
+      petRoot.querySelector(".twitch-open")?.focus();
+    else
+      petButton.focus();
   }
   petButton.addEventListener("click", () => opened ? hide() : show());
   root.querySelector(".close").addEventListener("click", hide);
@@ -3671,9 +4445,14 @@ async function setup(ctx) {
     for (const drag of artDrags)
       drag.cancel();
     launcher.reset();
+    if (view?.state.settings.twitchEnabled) {
+      const vh = window.visualViewport?.height || window.innerHeight;
+      mascot.moveTo(Math.max(8, window.innerWidth - view.state.settings.twitchWidth - 24), Math.max(8, vh - view.state.settings.twitchHeight - 24));
+      twitch.syncSize();
+    }
     panel.moveTo(Math.max(8, window.innerWidth - panelWidth - 24), 24);
     hide();
-    notify("Kazz is back beside the chat.");
+    notify(view?.state.settings.twitchEnabled ? "Twitch chat screen reset." : "Kazz is back beside the chat.");
   }
   if (ctx.registerMessageAction) {
     const action = ctx.registerMessageAction({ id: "kazzware-edit", label: "Send to Kazz", onClick: (id) => {
@@ -3899,6 +4678,39 @@ async function setup(ctx) {
   disposers.push(() => chatter.destroy());
   const thinker = typingBubble(ctx, mascot.root, { active: () => !!chatStream, visible: () => !!chatId && !opened, width: () => view?.state.settings.commentaryWidth });
   disposers.push(() => thinker.destroy());
+  let liveTwitchMessages = [];
+  const twitch = createTwitchController({
+    widget: mascot,
+    screen: twitchScreen,
+    petButton,
+    visible: () => !!chatId && !opened,
+    hasChat: () => !!chatId,
+    settings: () => view?.state.settings,
+    rpc,
+    openMenu(nextTab = "home") {
+      show(nextTab);
+    },
+    saveDimensions(dims) {
+      if (!view)
+        return;
+      run("settings", { settings: { ...view.state.settings, twitchWidth: dims.width, twitchHeight: dims.height } }, `Twitch screen resized to ${dims.width}×${dims.height}.`);
+    },
+    onUpdate(messages) {
+      liveTwitchMessages = messages;
+      if (tab === "twitch") {
+        const feed = body.querySelector(".twitch-preview-feed");
+        const count = body.querySelector(".twitch-preview-head span:last-child");
+        if (feed) {
+          feed.innerHTML = messages.slice(-12).map(renderTwitchMessageHTML).join("") || '<span class="muted">No stream chat yet.</span>';
+          feed.scrollTop = feed.scrollHeight;
+        }
+        if (count)
+          count.textContent = `${messages.length} lines`;
+      }
+    },
+    error: (text) => notify(text, true)
+  });
+  disposers.push(() => twitch.destroy());
   const prompt = selectionPrompt(ctx.dom, {
     available: () => !!chatId && !!view && !busy && !destroyed && !picking,
     load: (id) => rpc("message", { messageId: id }),
@@ -3934,6 +4746,7 @@ async function setup(ctx) {
     panelHeight = height;
     panel.setSize(width, height);
     launcher.sync(!!event);
+    twitch.syncSize();
     const pos = panel.getPosition();
     panel.moveTo(Math.max(8, Math.min(pos.x, window.innerWidth - width - 8)), Math.max(8, Math.min(pos.y, vh - height - 8)));
     scheduleFollow();
@@ -3955,6 +4768,8 @@ async function setup(ctx) {
       return;
     prompt.reset();
     chatter.reset();
+    twitch.reset();
+    liveTwitchMessages = [];
     inline.clear();
     petDrag.cancel();
     panelDrag.cancel();
@@ -3982,6 +4797,7 @@ async function setup(ctx) {
     timelineShown = 30;
     commentaryDraft = {};
     namingDraft = {};
+    twitchDraft = {};
     busy = 0;
     frame?.destroy();
     frame = undefined;
@@ -4025,19 +4841,25 @@ async function setup(ctx) {
   };
   disposers.push(ctx.events.on("MESSAGE_SENT", (payload) => {
     const event = payload;
-    if (event.chatId === chatId && event.message?.content.trim())
+    if (event.chatId === chatId && event.message?.content.trim()) {
       autoStory(event.message.id, true);
+      twitch.onStoryActivity(event.message.id);
+    }
   }));
   disposers.push(ctx.events.on("GENERATION_ENDED", (payload) => {
     const event = payload;
-    if (event.chatId === chatId && event.messageId && !event.error && ["normal", "continue", "regenerate", "swipe", "impersonate"].includes(event.generationType || "normal"))
+    if (event.chatId === chatId && event.messageId && !event.error && ["normal", "continue", "regenerate", "swipe", "impersonate"].includes(event.generationType || "normal")) {
       autoStory(event.messageId, event.generationType === "normal" || event.generationType === "impersonate");
+      twitch.onStoryActivity(event.messageId);
+    }
   }));
   for (const eventName of ["MESSAGE_SWIPED", "SWIPE_EDITED", "MESSAGE_EDITED"])
     disposers.push(ctx.events.on(eventName, (payload) => {
       const event = payload;
-      if (event.chatId === chatId && event.message?.content.trim())
+      if (event.chatId === chatId && event.message?.content.trim()) {
         autoStory(event.message.id, false);
+        twitch.onStoryActivity(event.message.id);
+      }
     }));
   function button(selector, handler) {
     body.querySelector(selector)?.addEventListener("click", handler);
@@ -4068,10 +4890,12 @@ async function setup(ctx) {
     });
     if (!view) {
       body.innerHTML = '<p class="empty">Connecting to this chat…</p>';
+      twitch.sync(undefined);
       paintStatus();
       return;
     }
     launcher.sync();
+    twitch.sync(view);
     if (tab === "home")
       renderHome();
     if (tab === "edit")
@@ -4082,6 +4906,16 @@ async function setup(ctx) {
       renderChat();
     if (tab === "gallery")
       renderGallery();
+    if (tab === "twitch")
+      renderTwitchTab(body, storyUI, twitchDraft, (draft) => {
+        twitchDraft = draft;
+      }, {
+        burst: () => twitch.burst("manual"),
+        clear: () => {
+          run("twitchClear", {}, "Twitch stream chat cleared.");
+        },
+        liveMessages: () => liveTwitchMessages.length ? liveTwitchMessages : view.state.twitchMessages
+      });
     if (tab === "notebook")
       renderNotebook();
     if (tab === "settings")
@@ -4126,7 +4960,7 @@ async function setup(ctx) {
   function renderHome() {
     const s = view.state.settings;
     const shard = (key, label, tier, light) => {
-      const on = key === "commentary" ? s.commentaryEnabled : key === "naming" ? s.autoName : s.galleryEnabled;
+      const on = key === "commentary" ? s.commentaryEnabled : key === "naming" ? s.autoName : key === "twitch" ? s.twitchEnabled : s.galleryEnabled;
       return `<button class="shard ${tier} shard-${key}" data-go="${key}"><span class="shard-ico">${icon(key)}</span><span class="shard-label">${label}</span>${light ? `<i class="feature-light ${on ? "on" : ""}" aria-label="${on ? "On" : "Off"}"></i>` : ""}</button>`;
     };
     const leftWing = [
@@ -4138,7 +4972,8 @@ async function setup(ctx) {
     const rightWing = [
       shard("chat", "Chat", "tier-core"),
       shard("timeline", "Summary+", "tier-core"),
-      shard("gallery", "Gallery", "tier-core", true)
+      shard("gallery", "Gallery", "tier-core", true),
+      shard("twitch", "Twitch", "tier-tool", true)
     ].join("");
     const dock = [
       shard("commentary", "Commentary", "tier-tweak", true),
@@ -4364,7 +5199,7 @@ async function setup(ctx) {
       </div>
       <div class="tier-card">
         <fieldset style="margin-top:0"><legend>Window size</legend><div class="segments window-sizes" aria-label="Window size">${["compact", "standard", "wide"].map((preset) => `<button type="button" data-panel-size="${preset}" aria-pressed="${!customSize && sizePreset === preset}">${preset[0].toUpperCase() + preset.slice(1)}</button>`).join("")}</div><small>${customSize ? `Custom size: ${panelWidth}×${panelHeight}. Drag the bottom-right grip anytime.` : "Drag the bottom-right grip on any tool screen to resize freely."}</small></fieldset>
-        <fieldset class="widget-style-field"><legend>Widget style</legend><div class="segments widget-styles" aria-label="Widget style">${[["auto", "Auto"], ["peeking", "Peeking"], ["floating", "Floating"]].map(([key, label]) => `<button type="button" data-widget-style="${key}" aria-pressed="${s.widgetStyle === key}">${label}</button>`).join("")}</div><small>Auto peeks on small screens. Drag the peeker to either edge.</small></fieldset>
+        <fieldset class="widget-style-field"><legend>Widget style</legend><div class="segments widget-styles" aria-label="Widget style">${[["auto", "Auto"], ["peeking", "Peeking"], ["floating", "Floating"]].map(([key, label]) => `<button type="button" data-widget-style="${key}" aria-pressed="${s.widgetStyle === key}">${label}</button>`).join("")}</div><small>${s.twitchEnabled ? "Twitch chat screen mode is replacing Kazz’s launcher widget (toggle in Twitch tab)." : "Auto peeks on small screens. Drag the peeker to either edge."}</small></fieldset>
         <label class="field" style="margin-bottom:4px">Mascot size (<output class="size-value">${s.mascotSize}</output> px)<input class="size" type="range" min="70" max="180" value="${s.mascotSize}"></label>
         <div class="row" style="margin-top:10px"><button type="button" class="quiet-btn recover-widget">Reset widget position</button><button type="button" class="quiet-btn reset-panel-size">Reset window size</button></div>
       </div>
