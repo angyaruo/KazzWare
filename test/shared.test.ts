@@ -34,3 +34,18 @@ test('widget style validation preserves the legacy mobile preference and permits
   expect(settings({ ...legacy, mobilePeek: false }).widgetStyle).toBe('floating');
   expect(settings({ ...legacy, mobilePeek: true }).widgetStyle).toBe('auto');
 });
+
+test('theme, widgetMode, gallery formats fic/video, and toy toggles validate cleanly', () => {
+  for (const theme of ['coral', 'violet', 'ice', 'amber'] as const) expect(settings({ ...DEFAULTS, theme }).theme).toBe(theme);
+  expect(() => settings({ ...DEFAULTS, theme: 'neon' })).toThrow('theme');
+  for (const format of ['fic', 'video'] as const) expect(settings({ ...DEFAULTS, format }).format).toBe(format);
+  for (const widgetMode of ['mascot', 'twitch', 'phone', 'ost', 'rpg'] as const) {
+    const res = settings({ ...DEFAULTS, widgetMode, twitchEnabled: widgetMode === 'twitch' });
+    expect(res.widgetMode).toBe(widgetMode);
+    expect(res.twitchEnabled).toBe(widgetMode === 'twitch');
+  }
+  expect(() => settings({ ...DEFAULTS, widgetMode: 'radio' })).toThrow('widget mode');
+  expect(() => settings({ ...DEFAULTS, phoneInterval: 9 })).toThrow();
+  expect(() => settings({ ...DEFAULTS, tickerEnabled: 'yes' })).toThrow();
+  expect(settings({ ...DEFAULTS, twitchEnabled: true }).widgetMode).toBe('twitch');
+});

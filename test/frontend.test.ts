@@ -27,8 +27,16 @@ async function harness(plainHTTP = false) {
   const startupReplies: unknown[] = [];
   const deliverBackend = (payload: unknown) => { if (!ready) startupReplies.push(payload); else onBackend(payload); };
   f.api.sendToFrontend = payload => { f.replies.push(payload); if (holdMessages && requests.find(r => r.id === payload.id)?.action === 'message') held.push(payload); else deliverBackend(payload); };
+  let draftText = '';
   const ctx = {
     frontendSessionId: 'ui-session',
+    composer: {
+      getState: () => ({ mounted: true, chatId: 'chat-a', text: draftText }),
+      onChange: () => () => {},
+      setText: (text: string) => { draftText = text; },
+      insertText: (text: string) => { draftText += text; },
+      focus: () => {},
+    },
     deferReady() {}, ready() { ready = true; for (const payload of startupReplies.splice(0)) onBackend(payload); },
     onBackendMessage(callback: typeof onBackend) { onBackend = callback; return sub(); },
     sendToBackend(payload: Parameters<typeof f.service.receive>[0]) { requests.push(payload as typeof requests[number]); void f.service.receive(payload, 'alice', 'ui-session'); },
@@ -68,7 +76,7 @@ async function harness(plainHTTP = false) {
     await new Promise(resolve => setTimeout(resolve, 190));
     return dom.window.document.querySelector('[data-kazzware-owned=selection]')!.shadowRoot!;
   }
-  return { f, dom, root, widgets, requests, highlight, click, teardown, native, held, hold: () => { holdMessages = true; }, release: () => { holdMessages = false; for (const reply of held.splice(0)) onBackend(reply); }, open: () => inputAction(), get ready() { return ready; }, get subscriptions() { return subscriptions; }, select: (id: string) => messageAction(id), switch: (id: string | null) => stateCallback({ chatId: id }), event: (payload: unknown, event = 'GENERATION_ENDED') => eventCallbacks.get(event)?.forEach(fn => fn(payload)) };
+  return { f, dom, root, widgets, requests, highlight, click, teardown, native, held, draft: () => draftText, hold: () => { holdMessages = true; }, release: () => { holdMessages = false; for (const reply of held.splice(0)) onBackend(reply); }, open: () => inputAction(), get ready() { return ready; }, get subscriptions() { return subscriptions; }, select: (id: string) => messageAction(id), switch: (id: string | null) => stateCallback({ chatId: id }), event: (payload: unknown, event = 'GENERATION_ENDED') => eventCallbacks.get(event)?.forEach(fn => fn(payload)) };
 }
 
 test('plain HTTP without randomUUID starts the mascot, both menu actions, and chat switching', async () => {
@@ -664,4 +672,70 @@ test('twitch chat replaces Kazz launcher with a live screen widget, reacts to me
   h.click('.close');
   expect(petBtn.hidden).toBe(false); expect(screen.hidden).toBe(true);
   expect(pet.width).toBe(110); expect(pet.height).toBe(110);
+});
+
+test('themes, swap-in screens (Phone, OST, RPG), and Arcade toys (Ticker, Trophies, Choice composer drafting) work cohesively', async () => {
+  const h = await harness(), pet = h.widgets[0], panel = h.widgets[1], petRoot = pet.root.shadowRoot!;
+  // Theme preset updates CSS variables cleanly and persists.
+  h.open(); h.click('.quick-settings');
+  h.click('[data-theme=violet]');
+  expect(panel.root.style.getPropertyValue('--coral')).toBe('#a970ff');
+  h.click('.save-settings'); await until(() => h.f.state().settings.theme === 'violet');
+  expect(pet.root.style.getPropertyValue('--coral')).toBe('#a970ff');
+
+  // Swap into KazzPhone backstage chat without adding extra widgets.
+  h.click('[data-tab=twitch]');
+  h.f.outputs.push('{"channel":"Cast Backstage","messages":[{"sender":"Elias","handle":"@keeper","color":"#b6d8ea","text":"why is the staircase so tall"}]}');
+  h.click('[data-wmode=phone]'); h.click('.save-twitch');
+  await until(() => h.f.state().settings.widgetMode === 'phone');
+  await until(() => !h.root.querySelector<HTMLButtonElement>('.save-twitch')!.disabled);
+  h.click('.close');
+  const phoneEl = petRoot.querySelector<HTMLElement>('.phone-screen')!;
+  expect(phoneEl.hidden).toBe(false); expect(h.widgets).toHaveLength(2);
+  await until(() => phoneEl.textContent!.includes('why is the staircase so tall'));
+
+  // Swap into Scene OST and toggle audio playback safely in headless env.
+  h.f.outputs.push('{"title":"Brass Key Nocturne","artist":"Midnight Keepers","album":"OST","bpm":120,"mood":"Tension","accent":"#a970ff","commentary":"Moody stairs."}');
+  h.open(); h.click('[data-tab=twitch]'); h.click('[data-wmode=ost]'); h.click('.save-twitch');
+  await until(() => h.f.state().settings.widgetMode === 'ost');
+  await until(() => !h.root.querySelector<HTMLButtonElement>('.save-twitch')!.disabled);
+  h.click('.close');
+  const ostEl = petRoot.querySelector<HTMLElement>('.ost-screen')!;
+  expect(ostEl.hidden).toBe(false);
+  await until(() => ostEl.textContent!.includes('Brass Key Nocturne'));
+  ostEl.querySelector<HTMLButtonElement>('.ost-audio-toggle')!.click();
+  expect(ostEl.textContent).toContain('SYNTH ON');
+
+  // Swap into RPG Scene HUD.
+  h.f.outputs.push('{"route":"STAIRWELL ROUTE","risk":"HIGH","affinityName":"Elias","affinityHearts":4,"stats":[{"label":"Tension","value":91,"color":"#a970ff"}],"chips":["KEY HELD"],"statusNote":"Don’t blink."}');
+  h.open(); h.click('[data-tab=twitch]'); h.click('[data-wmode=rpg]'); h.click('.save-twitch');
+  await until(() => h.f.state().settings.widgetMode === 'rpg');
+  await until(() => !h.root.querySelector<HTMLButtonElement>('.save-twitch')!.disabled);
+  h.click('.close');
+  const rpgEl = petRoot.querySelector<HTMLElement>('.rpg-screen')!;
+  expect(rpgEl.hidden).toBe(false);
+  await until(() => rpgEl.textContent!.includes('STAIRWELL ROUTE'));
+
+  // Enable Ticker, Trophies, and Choices in Arcade and draft a choice into the host composer.
+  h.open(); h.click('[data-tab=arcade]');
+  for (const cls of ['.fx-ticker', '.fx-trophies', '.fx-choices']) {
+    const inp = h.root.querySelector<HTMLInputElement>(cls)!;
+    inp.checked = true; inp.dispatchEvent(new h.dom.window.Event('change'));
+    await until(() => !h.root.querySelector<HTMLButtonElement>('.fx-pulse-btn')!.disabled);
+  }
+  h.f.outputs.push('{"news":[{"tag":"BREAKING","headline":"Keeper still clutches brass key"}],"trophy":{"unlock":true,"title":"Stairwell Standoff","description":"Reached Act I","icon":"🔑","rarity":"rare"},"choices":[{"label":"Demand key","vibe":"Bold","draft":"Hand me the brass key now.","wildcard":false}]}');
+  h.click('.fx-pulse-btn');
+  await until(() => h.f.state().trophies.length === 1);
+  h.click('.close');
+  const ticker = document.querySelector<HTMLElement>('[data-kazzware-owned=ticker]')!;
+  const trophyToast = document.querySelector<HTMLElement>('[data-kazzware-owned=trophy]')!;
+  const choicesBar = document.querySelector<HTMLElement>('[data-kazzware-owned=choices]')!;
+  expect(ticker.hidden).toBe(false);
+  expect(ticker.shadowRoot!.textContent).toContain('Keeper still clutches brass key');
+  expect(trophyToast.hidden).toBe(false);
+  expect(trophyToast.shadowRoot!.textContent).toContain('Stairwell Standoff');
+  expect(choicesBar.hidden).toBe(false);
+  choicesBar.shadowRoot!.querySelector<HTMLButtonElement>('[data-choice-id]')!.click();
+  choicesBar.shadowRoot!.querySelector<HTMLButtonElement>('.ch-draft')!.click();
+  expect(h.draft()).toBe('Hand me the brass key now.');
 });

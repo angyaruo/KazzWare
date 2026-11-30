@@ -140,6 +140,71 @@ state.pages = [
       },
     ],
   },
+  {
+    id: 'page-3',
+    format: 'fic',
+    community: 'Blackwater Lighthouse — Original RP',
+    subtitle: 'Elias keeps the brass key locked inside his coat while three knocks echo from the gallery upstairs. Mutual pining meets terrible lighthouse safety.',
+    tags: ['Slow Burn', 'Unreliable Narrator', 'Locked Door', 'Brass Key Metaphor', 'Only One Stairwell'],
+    infobox: [{ label: 'Rating', value: 'Teen And Up' }, { label: 'Category', value: 'M/M · F/M' }, { label: 'Words', value: '2,840' }, { label: 'Chapters', value: '2/2' }],
+    title: 'Whatever You Hear, Let Me Answer',
+    createdAt: Date.UTC(2026, 9, 24),
+    throughMessage: 'm4',
+    votes: [],
+    comments: [],
+    posts: [
+      {
+        id: 'post-3-1',
+        author: 'brasskey_archivist',
+        flair: 'Author Note: sleep deprived',
+        score: 214,
+        title: 'Chapter 1: Pale Eye Toward the Shore',
+        body: 'The lantern glass was cold again by the time their boots hit the lower landing. Elias did not turn around. He only shifted his weight so his shoulder blocked the narrow gap toward the upper stairwell, fingers still curled tight around the teeth of the key.',
+        replies: [
+          { id: 'rep-3-1', author: 'salt_and_tears', flair: 'Bookmarker', timestamp: '18m ago', body: 'THE WAY HE STEPPED IN FRONT OF THE DOOR??? i am foaming at the mouth please update yesterday' },
+          { id: 'rep-3-2', author: 'kazzware_anon', timestamp: '9m ago', body: 'leaving kudos from my haunted coat pocket rn' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'page-4',
+    format: 'video',
+    community: 'midnight lore tv',
+    subtitle: 'Breaking down every lie, red flag, and suspiciously clean window pane in Blackwater Lighthouse Episode 1.',
+    tags: ['00:00 Intro', '04:12 The Key', '11:45 Three Knocks'],
+    infobox: [{ label: 'Views', value: '218K' }, { label: 'Duration', value: '18:42' }],
+    title: 'EVERY RED FLAG ELIAS MISSED IN 18 MINUTES',
+    createdAt: Date.UTC(2026, 9, 24),
+    throughMessage: 'm2',
+    votes: [],
+    comments: [],
+    posts: [
+      {
+        id: 'post-4-1',
+        author: 'Midnight Lore TV',
+        handle: '@midnightlore',
+        flair: 'Pinned by author',
+        score: 3420,
+        timestamp: '2 hours ago',
+        title: '04:12 — "Not tonight"',
+        body: 'Notice how Elias refuses to hand over the key BEFORE the knocking even starts. That means he already knew what was upstairs.',
+        replies: [
+          { id: 'rep-4-1', author: 'lighthouse_owl', timestamp: '41m ago', body: '11:45 made me pause the video lmao the sheer denial' },
+        ],
+      },
+      {
+        id: 'post-4-2',
+        author: 'key_truther',
+        handle: '@key_truther',
+        score: 890,
+        timestamp: '1 hour ago',
+        title: '14:09 — Who replaces the glass?',
+        body: 'Still convinced there is a third person living in the lantern room fixing panes at 3 AM.',
+        replies: [],
+      },
+    ],
+  },
 ];
 state.conversation.title = 'The lighthouse clues';
 state.summaries = [{ id: 'summary', text: 'The light turns inland at midnight. Elias keeps the only key. The broken panes are repaired by an unknown visitor.', messages: 24, throughMessage: 'm1', createdAt: Date.UTC(2026, 9, 24) }];
@@ -196,6 +261,13 @@ const TWITCH_WAVES = [
 ];
 const ctx = {
   frontendSessionId:'preview-document',
+  composer:{
+    getState(){ const el=document.querySelector('.native-composer input'); return { mounted: !!el, chatId, text: el ? el.value : '' }; },
+    onChange(){ return ()=>{}; },
+    setText(v){ const el=document.querySelector('.native-composer input'); if(el){ el.value=v; } },
+    insertText(v){ const el=document.querySelector('.native-composer input'); if(el){ el.value+=v; } },
+    focus(){ document.querySelector('.native-composer input')?.focus(); },
+  },
   deferReady(){},ready(){frontendReady=true;for(const payload of startupReplies.splice(0))backendListener(payload)},
   state:{get(){return {chatId}},subscribe(key,fn){stateListener=fn;return ()=>{}}},
   events:{on(name,fn){const set=events.get(name)||new Set();set.add(fn);events.set(name,set);return ()=>set.delete(fn)}},
@@ -203,23 +275,97 @@ const ctx = {
   async sendToBackend(req){
     if(req.action==='identity')return queueMicrotask(()=>deliverBackend({...req,client:'00000000-0000-4000-8000-000000000001'}));
     if(req.action==='cancel')chatGeneration++;
-    if(['cancelCommentary','cancelTwitch','cancel','heartbeat'].includes(req.action)) return reply(req,null);
+    if(['cancelCommentary','cancelTwitch','cancelWidget','cancelFx','cancel','heartbeat'].includes(req.action)) return reply(req,null);
     if(req.action === 'twitchTick'){
       if(!state.settings.twitchEnabled) return reply(req,null);
-      await new Promise(r=>setTimeout(r,260));
+      await new Promise(r=>setTimeout(r,240));
       const base = TWITCH_WAVES[twitchWaveIdx++ % TWITCH_WAVES.length];
       const now = Date.now();
       const added = base.map((m,i)=>({...m, id:'tw-'+now+'-'+i, at:now+i}));
       state.twitchViewers = 1280 + (twitchWaveIdx * 47) % 320;
       state.twitchMessages = [...state.twitchMessages.slice(-76), ...added];
-      return reply(req,{viewers:state.twitchViewers, messages:added});
+      if (state.settings.twitchPredictions && (!state.twitchPrediction || state.twitchPrediction.status !== 'open')) {
+        state.twitchPrediction = { id: 'pred-'+now, question: 'Will Elias actually unlock that upper door?', yesLabel: 'UNLOCKS IT', noLabel: 'STALLS AGAIN', yesPct: 68, pool: 42800, status: 'open', at: now };
+      } else if (state.twitchPrediction) {
+        state.twitchPrediction.yesPct = Math.max(15, Math.min(85, state.twitchPrediction.yesPct + (twitchWaveIdx % 2 ? 7 : -9)));
+        state.twitchPrediction.pool += 2400;
+      }
+      const alert = state.settings.twitchAlerts && twitchWaveIdx % 2 === 1
+        ? { id: 'al-'+now, kind: 'bits', author: 'brasskey_stan', amount: '500 Bits', text: 'CHECK HIS COAT POCKETS RIGHT NOW', at: now }
+        : undefined;
+      if (state.settings.twitchVtuber) state.twitchVtuberLine = twitchWaveIdx % 2 ? 'chat why are y’all defending a locked door lol' : 'three knocks from upstairs?? absolutely not';
+      return reply(req,{viewers:state.twitchViewers, messages:added, prediction:state.twitchPrediction, alert, vtuberLine:state.twitchVtuberLine});
+    }
+    if(req.action === 'twitchResolvePrediction'){
+      const st = String(req.data.status || 'clear');
+      if (st === 'clear') state.twitchPrediction = null;
+      else if (state.twitchPrediction && (st === 'yes' || st === 'no')) state.twitchPrediction = { ...state.twitchPrediction, status: st, resolutionNote: st === 'yes' ? 'BELIEVERS PAID OUT!' : 'DOUBTERS WIN AGAIN!' };
+      return reply(req, state.twitchPrediction);
     }
     if(req.action === 'twitchSay'){
       const msg = {id:'tw-you-'+Date.now(), author:'You', badge:'LIVE', color:'#ff5866', text:String(req.data.text||'').slice(0,280), at:Date.now(), own:true};
       state.twitchMessages = [...state.twitchMessages.slice(-79), msg];
       return reply(req,{viewers:state.twitchViewers, messages:[msg]});
     }
-    if(req.action === 'twitchClear'){ state.twitchMessages = []; }
+    if(req.action === 'twitchClear'){ state.twitchMessages = []; state.twitchAlerts = []; state.twitchPrediction = null; state.twitchVtuberLine = ''; }
+    if(req.action === 'phoneTick'){
+      const now = Date.now();
+      const added = [
+        { id: 'ph-'+now+'-1', sender: 'Elias', handle: '@keeper', color: '#b6d8ea', text: 'for the record the script told me to hold that key for ten minutes', at: now },
+        { id: 'ph-'+now+'-2', sender: 'Kazz', handle: '@parasite', color: '#ff5866', text: 'sure buddy keep telling yourself there isn’t someone behind door #2', at: now + 1 },
+      ];
+      state.phoneMessages = [...state.phoneMessages.slice(-78), ...added];
+      return reply(req, { channel: state.phoneChannel, messages: added });
+    }
+    if(req.action === 'phoneSay'){
+      const msg = { id: 'ph-you-'+Date.now(), sender: 'You', handle: '@director', color: '#ff5866', text: String(req.data.text||'').slice(0,280), at: Date.now(), own: true };
+      state.phoneMessages = [...state.phoneMessages.slice(-79), msg];
+      return reply(req, { channel: state.phoneChannel, messages: [msg] });
+    }
+    if(req.action === 'phoneClear'){ state.phoneMessages = []; }
+    if(req.action === 'ostTick'){
+      state.ostTrack = { id: 'ost-'+Date.now(), title: 'Salt on the Brass Key', artist: 'The Midnight Keepers', album: 'Blackwater Point OST', bpm: 118, mood: 'Noir Tension', accent: '#ff5866', commentary: 'Low-lit stairs, wet wool coat, zero good decisions.', at: Date.now() };
+      return reply(req, state.ostTrack);
+    }
+    if(req.action === 'rpgTick'){
+      state.rpgSnapshot = { route: 'LOCKED STAIRWELL // ACT I', risk: 'HIGH', affinityName: 'Elias', affinityHearts: 4, stats: [{ label: 'Tension', value: 86, color: '#ff5866' }, { label: 'Trust', value: 42, color: '#b6d8ea' }, { label: 'Chaos', value: 64, color: '#a970ff' }], chips: ['HOLDING KEY', 'THREE KNOCKS', 'UNSPOKEN'], statusNote: 'Pressing harder unlocks the truth—or locks him down.', at: Date.now() };
+      return reply(req, state.rpgSnapshot);
+    }
+    if(req.action === 'tickerTick'){
+      const now = Date.now();
+      const added = [{ id: 'news-'+now, tag: 'BREAKING', headline: 'Local lighthouse keeper still refusing to explain suspicious knocking upstairs at 23:47.', at: now }];
+      state.newsItems = [...state.newsItems.slice(-19), ...added];
+      return reply(req, added);
+    }
+    if(req.action === 'tickerClear'){ state.newsItems = []; }
+    if(req.action === 'trophyTick'){
+      const trophy = { id: 'tr-'+Date.now(), title: 'Not Tonight', description: 'Held onto the only key while three mysterious knocks echoed behind the door.', icon: '🔑', rarity: 'rare', unlockedAt: Date.now() };
+      if (!state.trophies.some(t => t.title === trophy.title)) state.trophies.push(trophy);
+      return reply(req, trophy);
+    }
+    if(req.action === 'trophyClear'){ state.trophies = []; }
+    if(req.action === 'choicesTick'){
+      state.choices = [
+        { id: 'c1', label: 'Play it cool', vibe: 'Guarded', draft: 'I kept my hand steady, though my eyes never left the brass key in his palm. "You sound awfully sure of what’s knocking."' },
+        { id: 'c2', label: 'Reach for the handle', vibe: 'Bold', draft: '"Move aside, Elias." I took another step up until my sleeve brushed his coat, testing whether he’d actually stop me.' },
+        { id: 'c3', label: 'Knock back', vibe: 'Chaos', draft: 'Before he could answer, I reached past his shoulder and knocked three times on the wood myself.', wildcard: true },
+      ];
+      return reply(req, state.choices);
+    }
+    if(req.action === 'fxPulse'){
+      const now = Date.now();
+      const newsAdded = state.settings.tickerEnabled ? [{ id: 'news-'+now, tag: 'LIVE', headline: 'Sources confirm tension on Blackwater stairs reaches critical OSHA violation levels.', at: now }] : [];
+      if (newsAdded.length) state.newsItems.push(...newsAdded);
+      const trophyUnlocked = state.settings.trophiesEnabled ? { id: 'tr-'+now, title: 'Knock Knock', description: 'Refused to leave well enough alone at midnight.', icon: '🚪', rarity: 'unhinged', unlockedAt: now } : null;
+      if (trophyUnlocked && !state.trophies.some(t => t.title === trophyUnlocked.title)) state.trophies.push(trophyUnlocked);
+      const choices = state.settings.choicesEnabled ? [
+        { id: 'c1', label: 'Play it cool', vibe: 'Guarded', draft: 'I kept my voice low. "Who else even knows that room exists?"' },
+        { id: 'c2', label: 'Demand the truth', vibe: 'Confront', draft: '"No more stalling. Put the key in my hand."' },
+        { id: 'c3', label: 'Knock back', vibe: 'Wildcard', draft: 'I rapped my knuckles squarely against the wood before he could stop me.', wildcard: true },
+      ] : [];
+      if (choices.length) state.choices = choices;
+      return reply(req, { newsAdded, trophyUnlocked, choices });
+    }
     if(req.action === 'commentary'){const key=JSON.stringify(req.data);if(!state.settings.commentaryEnabled||commentarySeen.has(key))return reply(req,null);commentarySeen.add(key);state.commentaryCount++;if(state.commentaryCount<state.settings.commentaryInterval)return reply(req,null);state.commentaryCount=0;return reply(req,"Sure. Knock back. What's the worst that could fucking happen?")}
     if(req.action === 'resetChat'){state.turns=[];state.conversation.title='New conversation'}
     if(req.action === 'newConversation'){if(state.turns.length)state.conversations.push({...state.conversation,turns:structuredClone(state.turns)});state.turns=[];state.conversation={id:String(Date.now()),title:'New conversation',createdAt:Date.now(),updatedAt:Date.now()}}
