@@ -1,6 +1,6 @@
 // src/shared.ts
 var CHANNEL = "kazzware.v1";
-var DEFAULTS = { connectionId: "", maxOutputTokens: 8192, chatMaxWords: 80, slop: ["a shiver ran down", "a testament to", "couldn’t help but", "could not help but", "orbs"], wholeWords: true, galleryEnabled: false, commentaryEnabled: false, commentaryDuration: 14, commentaryWidth: 280, commentaryInterval: 1, theme: "coral", widgetMode: "mascot", twitchEnabled: false, twitchInterval: 15, twitchTriggerOnMessage: true, twitchWidth: 300, twitchHeight: 360, twitchMood: "chaotic", twitchPredictions: true, twitchAlerts: true, twitchVtuber: true, twitchToCommentary: true, phoneInterval: 30, phoneTriggerOnMessage: true, ostAutoUpdate: true, ostAudioEnabled: false, rpgAutoUpdate: true, tickerEnabled: false, trophiesEnabled: false, choicesEnabled: false, mobilePeek: true, widgetStyle: "auto", interval: 5, format: "random", contextMessages: 30, mascotSize: 110, autoName: false, nameInterval: 20, timelineAuto: false, timelineInject: false, spoilersEnabled: false };
+var DEFAULTS = { connectionId: "", maxOutputTokens: 8192, chatMaxWords: 80, slop: ["a shiver ran down", "a testament to", "couldn’t help but", "could not help but", "orbs"], wholeWords: true, workshopOnly: false, galleryEnabled: false, commentaryEnabled: false, commentaryDuration: 14, commentaryWidth: 280, commentaryInterval: 1, theme: "coral", widgetMode: "mascot", twitchEnabled: false, twitchInterval: 15, twitchTriggerOnMessage: true, twitchWidth: 300, twitchHeight: 360, twitchMood: "chaotic", twitchPredictions: true, twitchAlerts: true, twitchVtuber: true, twitchToCommentary: true, phoneInterval: 30, phoneTriggerOnMessage: true, ostAutoUpdate: true, ostAudioEnabled: false, rpgAutoUpdate: true, tickerEnabled: false, trophiesEnabled: false, choicesEnabled: false, mobilePeek: true, widgetStyle: "auto", interval: 5, format: "random", contextMessages: 30, mascotSize: 110, autoName: false, nameInterval: 20, timelineAuto: false, timelineInject: false, spoilersEnabled: false };
 function object(value) {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Expected an object.");
@@ -656,7 +656,7 @@ function mascotLayout(widget, button, image, settings) {
   }
   function sync(resized = false) {
     const preferences = settings();
-    if (preferences?.twitchEnabled || preferences?.widgetMode && preferences.widgetMode !== "mascot")
+    if (!preferences?.workshopOnly && (preferences?.twitchEnabled || preferences?.widgetMode && preferences.widgetMode !== "mascot"))
       return;
     const style = preferences?.widgetStyle ?? (preferences?.mobilePeek === false ? "floating" : "auto");
     const next = style === "peeking" || style === "auto" && window.innerWidth <= 600;
@@ -1482,11 +1482,103 @@ nav button:hover:enabled {
 }
 nav button.active {
   color: #fff;
-  background: rgba(255, 88, 102, 0.14);
+  background: var(--realm-soft, rgba(255, 88, 102, 0.14));
+  border-color: var(--realm-border, var(--coral-hairline));
+  box-shadow: inset 2px 0 0 var(--realm-accent, var(--coral));
+}
+nav button.nav-realm {
+  margin-left: auto;
+  color: var(--ice);
+  border-color: rgba(182, 216, 234, 0.24);
+  background: rgba(182, 216, 234, 0.08);
+  font-weight: 700;
+}
+[data-realm=toolkit] nav button.nav-realm {
+  color: var(--coral-bright);
   border-color: var(--coral-hairline);
-  box-shadow: inset 2px 0 0 var(--coral);
+  background: var(--coral-soft);
+}
+nav button.nav-realm:hover:enabled {
+  border-color: var(--coral);
+  color: #fff;
 }
 .nav-index { display: none; }
+
+/* Dual-realm identity tokens: Toolkit (cool tactical focus) vs Playground (vibrant chaos) */
+.shell[data-realm=toolkit] {
+  --realm-accent: var(--ice, #b6d8ea);
+  --realm-bright: #eef8ff;
+  --realm-soft: rgba(182, 216, 234, 0.14);
+  --realm-border: rgba(182, 216, 234, 0.42);
+}
+.shell[data-realm=playground] {
+  --realm-accent: var(--coral, #ff5866);
+  --realm-bright: var(--coral-bright, #ff7c87);
+  --realm-soft: var(--coral-soft, rgba(255, 88, 102, 0.16));
+  --realm-border: var(--coral-hairline, rgba(255, 88, 102, 0.44));
+}
+
+/* Home HUD Realm Switcher (Toolkit vs Playground) */
+.realm-switch-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 4px;
+  pointer-events: auto;
+}
+.realm-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(9, 11, 17, 0.80);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
+}
+.realm-pill {
+  min-height: 26px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: 700 10.5px/1 var(--mono);
+  letter-spacing: .05em;
+  transition: background .16s, color .16s, border-color .16s, box-shadow .16s;
+}
+.realm-pill[aria-pressed=true][data-realm=toolkit] {
+  background: rgba(182, 216, 234, 0.16);
+  border-color: rgba(182, 216, 234, 0.48);
+  color: #eef8ff;
+  box-shadow: 0 0 12px rgba(182, 216, 234, 0.16);
+}
+.realm-pill[aria-pressed=true][data-realm=playground] {
+  background: var(--coral-soft);
+  border-color: var(--coral);
+  color: #fff;
+  box-shadow: 0 0 14px var(--coral-soft);
+}
+.realm-workshop-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(182, 216, 234, 0.34);
+  background: rgba(9, 11, 17, 0.78);
+  color: var(--ice);
+  font: 700 10px/1 var(--mono);
+  letter-spacing: .06em;
+}
+.realm-workshop-badge button {
+  min-height: 20px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  color: #fff;
+}
 
 /* ==========================================================================
    HOME HUD — Airy floating holographic halo around unobstructed Kazz
@@ -1568,6 +1660,10 @@ nav button.active {
   border-color: var(--coral);
   color: var(--coral-bright);
 }
+.shell[data-realm=playground] .hud-core-tag {
+  color: var(--coral-bright);
+  border-color: var(--coral-hairline);
+}
 
 /* Holographic left & right wing columns */
 .hud-wing {
@@ -1633,19 +1729,19 @@ nav button.active {
   white-space: nowrap;
 }
 
-/* Tier 1 — Primary Core Workspaces (Chat, Editor, Summary+, Gallery) */
+/* Tier 1 — Primary Core Workspaces (Chat, Editor, Summary+, Gallery, Twitch, Arcade) */
 .shard.tier-core {
   min-height: 44px;
   padding: 7px 9px;
-  border-color: var(--coral-hairline);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42), 0 0 14px var(--coral-soft), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  border-color: var(--realm-border, var(--coral-hairline));
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42), 0 0 14px var(--realm-soft, var(--coral-soft)), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 .shard.tier-core .shard-ico {
   width: 26px;
   height: 26px;
-  background: var(--coral-soft);
-  border-color: var(--coral-hairline);
-  color: var(--coral-bright);
+  background: var(--realm-soft, var(--coral-soft));
+  border-color: var(--realm-border, var(--coral-hairline));
+  color: var(--realm-bright, var(--coral-bright));
 }
 .shard.tier-core .shard-label {
   font-weight: 700;
@@ -1653,7 +1749,7 @@ nav button.active {
   color: #fff;
 }
 
-/* Tier 2 — Supporting Utility Tools (Swipes, De-slop, Notebook) */
+/* Tier 2 — Supporting Tools & Secondary Modes */
 .shard.tier-tool {
   min-height: 38px;
   padding: 6px 10px;
@@ -1667,9 +1763,9 @@ nav button.active {
 
 .shard:hover:enabled {
   transform: translateY(-1px) !important;
-  border-color: var(--coral);
-  background: linear-gradient(135deg, var(--coral-soft), rgba(16, 19, 27, 0.85));
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 0 18px var(--coral-soft);
+  border-color: var(--realm-accent, var(--coral));
+  background: linear-gradient(135deg, var(--realm-soft, var(--coral-soft)), rgba(16, 19, 27, 0.85));
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 0 18px var(--realm-soft, var(--coral-soft));
   color: #fff;
 }
 .shard:active:enabled { transform: translateY(0) !important; }
@@ -4014,7 +4110,7 @@ function createTwitchController(options) {
   let clockTimer;
   let nextWaveAt = 0;
   let lastSize;
-  const isEnabled = () => options.hasChat() && !!options.settings()?.twitchEnabled;
+  const isEnabled = () => options.hasChat() && !options.settings()?.workshopOnly && !!options.settings()?.twitchEnabled;
   const hasConnection = () => !!options.settings()?.connectionId;
   const drag = draggable(header, widget);
   const resize = resizable(resizeGrip, widget, () => {
@@ -4268,8 +4364,8 @@ function createTwitchController(options) {
     widget.moveTo(Math.max(8, Math.min(pos.x, window.innerWidth - w - 8)), Math.max(8, Math.min(pos.y, vh - h - 8)));
   }
   function sync(view) {
-    const enabled = !!view?.state.settings.twitchEnabled && options.hasChat();
-    const mode = view?.state.settings.widgetMode ?? (enabled ? "twitch" : "mascot");
+    const enabled = !!view?.state.settings.twitchEnabled && !view?.state.settings.workshopOnly && options.hasChat();
+    const mode = view?.state.settings.workshopOnly ? "mascot" : view?.state.settings.widgetMode ?? (enabled ? "twitch" : "mascot");
     if (enabled)
       petButton.hidden = true;
     else if (mode === "mascot")
@@ -4429,8 +4525,8 @@ function renderTwitchTab(body, ui, draft, onDraft, actions) {
   const widgetModes = [
     ["mascot", "Mascot"],
     ["twitch", "Twitch"],
-    ["phone", "KazzPhone"],
-    ["ost", "Scene OST"],
+    ["phone", "Phone"],
+    ["ost", "OST"],
     ["rpg", "RPG HUD"]
   ];
   body.innerHTML = `<div class="section-head"><div><div class="eyebrow">SCREEN & STREAM OVERLAY</div><h2>Twitch & Live Screens</h2></div><span class="badge">${escapeHTML(mode.toUpperCase())}</span></div>
@@ -4912,7 +5008,12 @@ function createScreenWidgets(options) {
   let eventTimer;
   let destroyed = false;
   let epoch = 0;
-  const currentMode = () => options.settings()?.widgetMode ?? (options.settings()?.twitchEnabled ? "twitch" : "mascot");
+  const currentMode = () => {
+    const s = options.settings();
+    if (s?.workshopOnly)
+      return "mascot";
+    return s?.widgetMode ?? (s?.twitchEnabled ? "twitch" : "mascot");
+  };
   const hasConnection = () => !!options.settings()?.connectionId;
   const boundsFn = () => {
     const vh = window.visualViewport?.height || window.innerHeight;
@@ -5415,7 +5516,8 @@ function createToysController(options) {
     }
   }, 6500);
   function renderTicker() {
-    const enabled = !!options.settings()?.tickerEnabled && options.hasChat();
+    const s = options.settings();
+    const enabled = !!s?.tickerEnabled && !s?.workshopOnly && options.hasChat();
     tickerPortal.hidden = !enabled || tickerHidden;
     if (tickerPortal.hidden)
       return;
@@ -5424,7 +5526,8 @@ function createToysController(options) {
     tickerRoot.querySelector(".tk-headline").textContent = item ? item.headline : "Monitoring scene for breaking headlines…";
   }
   function showTrophyToast(trophy) {
-    if (!options.settings()?.trophiesEnabled || !options.hasChat())
+    const s = options.settings();
+    if (!s?.trophiesEnabled || s?.workshopOnly || !options.hasChat())
       return;
     clearTimeout(trophyTimer);
     trophyRoot.querySelector(".tr-ico").textContent = trophy.icon || "\uD83C\uDFC6";
@@ -5456,7 +5559,8 @@ function createToysController(options) {
     options.notify(`Draft ready: "${card.draft.slice(0, 72)}…"`);
   }
   function renderChoices() {
-    const enabled = !!options.settings()?.choicesEnabled && options.hasChat();
+    const s = options.settings();
+    const enabled = !!s?.choicesEnabled && !s?.workshopOnly && options.hasChat();
     choicesPortal.hidden = !enabled || choicesHidden || options.opened();
     if (choicesPortal.hidden)
       return;
@@ -5587,7 +5691,7 @@ function createToysController(options) {
   }
   async function runPulse(messageId) {
     const s = options.settings();
-    if (destroyed || !options.hasChat() || !s?.connectionId)
+    if (destroyed || !options.hasChat() || !s?.connectionId || s?.workshopOnly)
       return;
     if (!s.tickerEnabled && !s.trophiesEnabled && !s.choicesEnabled && !(s.widgetMode === "ost" && s.ostAutoUpdate) && !(s.widgetMode === "rpg" && s.rpgAutoUpdate))
       return;
@@ -5638,6 +5742,8 @@ function createToysController(options) {
         seenTrophies.add(t.id);
       trophies = view.state.trophies || [];
     }
+    if (options.settings()?.workshopOnly)
+      trophyPortal.hidden = true;
     renderTicker();
     renderChoices();
   }
@@ -5770,21 +5876,36 @@ var SIZE_PRESETS = {
 };
 var PRESET_ORDER = ["compact", "standard", "wide"];
 var SIZE_STORAGE_KEY = "kazzware:panel-size";
-var TABS = [
-  ["home", "← Home"],
-  ["chat", "Chat"],
-  ["edit", "Editor"],
-  ["timeline", "Summary+"],
-  ["gallery", "Gallery"],
-  ["twitch", "Twitch"],
-  ["arcade", "Arcade"],
-  ["swipes", "Swipes"],
-  ["slop", "De-slop"],
-  ["notebook", "Notebook"],
-  ["commentary", "Commentary"],
-  ["naming", "Names"],
-  ["settings", "Settings"]
-];
+var REALM_STORAGE_KEY = "kazzware:realm";
+var TOOLKIT_TABS = ["chat", "edit", "timeline", "swipes", "slop", "notebook", "naming"];
+var PLAYGROUND_TABS = ["gallery", "twitch", "arcade", "commentary"];
+var TAB_LABELS = {
+  home: "← Home",
+  chat: "Chat",
+  edit: "Editor",
+  timeline: "Summary+",
+  swipes: "Swipes",
+  slop: "De-slop",
+  notebook: "Notebook",
+  naming: "Names",
+  gallery: "Gallery",
+  twitch: "Screens",
+  arcade: "Arcade",
+  commentary: "Commentary",
+  settings: "Settings"
+};
+function readSavedRealm() {
+  try {
+    return window.localStorage?.getItem(REALM_STORAGE_KEY) === "playground" ? "playground" : "toolkit";
+  } catch {
+    return "toolkit";
+  }
+}
+function writeSavedRealm(realm) {
+  try {
+    window.localStorage?.setItem(REALM_STORAGE_KEY, realm);
+  } catch {}
+}
 var HALO_SVG = `<svg class="hud-halo-svg" viewBox="0 0 240 240" aria-hidden="true">
   <circle cx="120" cy="120" r="108" fill="none" stroke="rgba(255,255,255,.11)" stroke-width="1" stroke-dasharray="3 6"/>
   <circle cx="120" cy="120" r="88" fill="none" stroke="rgba(182,216,234,.20)" stroke-width="1"/>
@@ -5869,6 +5990,7 @@ async function setup(ctx) {
   let error = false;
   let busy = 0;
   const savedSize = readSavedSize();
+  let realm = readSavedRealm();
   let sizePreset = savedSize.preset;
   let customSize = savedSize.custom;
   const pending = new Map;
@@ -5991,7 +6113,7 @@ async function setup(ctx) {
       if (hero)
         hero.src = busy > 0 ? kazz_working_default : kazz_perched_default;
       if (coreTag) {
-        coreTag.textContent = busy > 0 ? "SYS // PROCESSING" : "SYS // STANDBY";
+        coreTag.textContent = busy > 0 ? "SYS // PROCESSING" : realm === "playground" ? "SYS // PLAYGROUND" : "SYS // WORKSHOP";
         coreTag.classList.toggle("busy", busy > 0);
       }
     }
@@ -6120,13 +6242,34 @@ async function setup(ctx) {
       render();
     paintStatus();
   }
+  function setRealm(next) {
+    const allowed = view?.state.settings.workshopOnly ? "toolkit" : next;
+    realm = allowed;
+    writeSavedRealm(allowed);
+  }
+  function renderNav() {
+    const workshopOnly = !!view?.state.settings.workshopOnly;
+    const list = realm === "playground" && !workshopOnly ? PLAYGROUND_TABS : TOOLKIT_TABS;
+    const other = realm === "toolkit" ? "playground" : "toolkit";
+    const realmBtn = workshopOnly ? "" : `<button class="nav-realm" type="button" data-switch-realm="${other}" title="${other === "playground" ? "Switch to Playground (Fun & FX)" : "Switch to Toolkit (Chat & Craft)"}">${other === "playground" ? "Playground ⚡" : "Toolkit \uD83D\uDEE0"}</button>`;
+    nav.innerHTML = [`<button data-tab="home">${TAB_LABELS.home}</button>`, ...list.map((key) => `<button data-tab="${key}">${TAB_LABELS[key]}</button>`), `<button data-tab="settings">${TAB_LABELS.settings}</button>`, realmBtn].join("");
+  }
   function show(next = tab) {
+    if (view?.state.settings.workshopOnly && PLAYGROUND_TABS.includes(next)) {
+      next = "home";
+      setRealm("toolkit");
+      notify("Disable Workshop-only mode in Settings to open Playground features.");
+    } else if (TOOLKIT_TABS.includes(next)) {
+      setRealm("toolkit");
+    } else if (PLAYGROUND_TABS.includes(next)) {
+      setRealm("playground");
+    }
     const changed = next !== tab;
     stopPicking();
     tab = next;
     tickClock();
     resize();
-    const screenActive = view?.state.settings.twitchEnabled || view?.state.settings.widgetMode && view.state.settings.widgetMode !== "mascot";
+    const screenActive = !view?.state.settings.workshopOnly && (view?.state.settings.twitchEnabled || view?.state.settings.widgetMode && view.state.settings.widgetMode !== "mascot");
     const launcherWidth = screenActive ? mascot.root.offsetWidth || view.state.settings.twitchWidth : launcher.width();
     if (!opened)
       openBeside(mascot, panel, panelWidth, panelHeight, launcherWidth);
@@ -6152,7 +6295,7 @@ async function setup(ctx) {
     twitch.sync(view);
     screens.sync(view);
     toys.sync(view);
-    const mode = view?.state.settings.widgetMode ?? (view?.state.settings.twitchEnabled ? "twitch" : "mascot");
+    const mode = view?.state.settings.workshopOnly ? "mascot" : view?.state.settings.widgetMode ?? (view?.state.settings.twitchEnabled ? "twitch" : "mascot");
     if (mode === "twitch")
       petRoot.querySelector(".twitch-open")?.focus();
     else if (mode === "phone")
@@ -6181,10 +6324,16 @@ async function setup(ctx) {
     rpc("cancel").catch(() => {});
     notify("Stopping…");
   });
-  nav.innerHTML = TABS.map(([key, label], index) => `<button data-tab="${key}"><span class="nav-index" aria-hidden="true">0${index}</span>${label}</button>`).join("");
   nav.addEventListener("click", (ev) => {
     const button = ev.target.closest("button");
-    if (button)
+    if (!button)
+      return;
+    if (button.dataset.switchRealm) {
+      setRealm(button.dataset.switchRealm);
+      show("home");
+      return;
+    }
+    if (button.dataset.tab)
       show(button.dataset.tab);
   });
   root.addEventListener("keydown", (ev) => {
@@ -6201,7 +6350,7 @@ async function setup(ctx) {
     for (const drag of artDrags)
       drag.cancel();
     launcher.reset();
-    const screenActive = view?.state.settings.twitchEnabled || view?.state.settings.widgetMode && view.state.settings.widgetMode !== "mascot";
+    const screenActive = !view?.state.settings.workshopOnly && (view?.state.settings.twitchEnabled || view?.state.settings.widgetMode && view.state.settings.widgetMode !== "mascot");
     if (screenActive && view) {
       const vh = window.visualViewport?.height || window.innerHeight;
       mascot.moveTo(Math.max(8, window.innerWidth - view.state.settings.twitchWidth - 24), Math.max(8, vh - view.state.settings.twitchHeight - 24));
@@ -6429,10 +6578,10 @@ async function setup(ctx) {
     return run("react", data, "Saved in your fictional fandom.");
   });
   function syncGallery() {
-    inline.sync(view?.state.pages || [], !!view?.state.settings.galleryEnabled && !!chatId);
+    inline.sync(view?.state.pages || [], !!view?.state.settings.galleryEnabled && !view?.state.settings.workshopOnly && !!chatId);
   }
   disposers.push(() => inline.clear());
-  const chatter = commentary(ctx, mascot.root, { settings: () => view?.state.settings, enabled: () => !!view?.state.settings.commentaryEnabled && !!chatId, chatId: () => chatId, visible: () => !!chatId && !opened && !chatStream, rpc, error: (text) => notify(text, true) });
+  const chatter = commentary(ctx, mascot.root, { settings: () => view?.state.settings, enabled: () => !!view?.state.settings.commentaryEnabled && !view?.state.settings.workshopOnly && !!chatId, chatId: () => chatId, visible: () => !!chatId && !opened && !chatStream, rpc, error: (text) => notify(text, true) });
   disposers.push(() => chatter.destroy());
   const thinker = typingBubble(ctx, mascot.root, { active: () => !!chatStream, visible: () => !!chatId && !opened, width: () => view?.state.settings.commentaryWidth });
   disposers.push(() => thinker.destroy());
@@ -6563,7 +6712,7 @@ async function setup(ctx) {
   const resize = (event) => {
     panel.setFullscreen(false);
     const targetDims = customSize ?? SIZE_PRESETS[sizePreset];
-    const desiredHeight = tab === "home" && !customSize ? Math.min(targetDims.height, 396) : targetDims.height;
+    const desiredHeight = tab === "home" && !customSize ? Math.min(targetDims.height, 438) : targetDims.height;
     const vh = window.visualViewport?.height || window.innerHeight;
     const width = Math.max(Math.min(330, window.innerWidth - 16), Math.min(targetDims.width, window.innerWidth - 16));
     const height = Math.max(160, Math.min(desiredHeight, vh - 24));
@@ -6643,7 +6792,7 @@ async function setup(ctx) {
   disposers.push(stateAPI.subscribe("chat.active", changeChat));
   disposers.push(ctx.events.on("GENERATION_ENDED", (payload) => {
     const event = payload;
-    if (event.chatId === chatId && view?.state.settings.galleryEnabled && event.messageId && event.generationType === "normal" && !event.error)
+    if (event.chatId === chatId && !view?.state.settings.workshopOnly && view?.state.settings.galleryEnabled && event.messageId && event.generationType === "normal" && !event.error)
       run("tick", { messageId: event.messageId, generationType: event.generationType }, "Peanut Gallery is up to date.");
   }));
   const storyUI = {
@@ -6671,17 +6820,21 @@ async function setup(ctx) {
     const event = payload;
     if (event.chatId === chatId && event.message?.content.trim()) {
       autoStory(event.message.id, true);
-      twitch.onStoryActivity(event.message.id);
-      screens.onStoryActivity(event.message.id);
+      if (!view?.state.settings.workshopOnly) {
+        twitch.onStoryActivity(event.message.id);
+        screens.onStoryActivity(event.message.id);
+      }
     }
   }));
   disposers.push(ctx.events.on("GENERATION_ENDED", (payload) => {
     const event = payload;
     if (event.chatId === chatId && event.messageId && !event.error && ["normal", "continue", "regenerate", "swipe", "impersonate"].includes(event.generationType || "normal")) {
       autoStory(event.messageId, event.generationType === "normal" || event.generationType === "impersonate");
-      twitch.onStoryActivity(event.messageId);
-      screens.onStoryActivity(event.messageId);
-      toys.onStoryActivity(event.messageId);
+      if (!view?.state.settings.workshopOnly) {
+        twitch.onStoryActivity(event.messageId);
+        screens.onStoryActivity(event.messageId);
+        toys.onStoryActivity(event.messageId);
+      }
     }
   }));
   for (const eventName of ["MESSAGE_SWIPED", "SWIPE_EDITED", "MESSAGE_EDITED"])
@@ -6689,8 +6842,10 @@ async function setup(ctx) {
       const event = payload;
       if (event.chatId === chatId && event.message?.content.trim()) {
         autoStory(event.message.id, false);
-        twitch.onStoryActivity(event.message.id);
-        screens.onStoryActivity(event.message.id);
+        if (!view?.state.settings.workshopOnly) {
+          twitch.onStoryActivity(event.message.id);
+          screens.onStoryActivity(event.message.id);
+        }
       }
     }));
   function button(selector, handler) {
@@ -6702,6 +6857,11 @@ async function setup(ctx) {
   function render() {
     body.onclick = null;
     body.onkeydown = null;
+    if (view?.state.settings.workshopOnly) {
+      realm = "toolkit";
+      if (PLAYGROUND_TABS.includes(tab))
+        tab = "home";
+    }
     resize();
     for (const drag of artDrags)
       drag.destroy();
@@ -6711,8 +6871,11 @@ async function setup(ctx) {
     frame?.destroy();
     frame = undefined;
     markTarget();
-    root.querySelector(".shell").dataset.screen = tab;
+    const shell = root.querySelector(".shell");
+    shell.dataset.screen = tab;
+    shell.dataset.realm = realm;
     root.querySelector(".chat-name").textContent = view?.chatName || "Current chat";
+    renderNav();
     nav.querySelectorAll("button").forEach((b) => {
       const active = b.dataset.tab === tab;
       b.classList.toggle("active", active);
@@ -6806,41 +6969,69 @@ async function setup(ctx) {
   }
   function renderHome() {
     const s = view.state.settings;
+    const workshopOnly = !!s.workshopOnly;
+    if (workshopOnly)
+      realm = "toolkit";
     const fxCount = [s.tickerEnabled, s.trophiesEnabled, s.choicesEnabled].filter(Boolean).length;
-    const screenOn = s.twitchEnabled || s.widgetMode && s.widgetMode !== "mascot";
-    const shard = (key, label, tier, light) => {
-      const on = key === "commentary" ? s.commentaryEnabled : key === "naming" ? s.autoName : key === "twitch" ? screenOn : s.galleryEnabled;
-      return `<button class="shard ${tier} shard-${key}" data-go="${key}"><span class="shard-ico">${icon(key)}</span><span class="shard-label">${label}</span>${light ? `<i class="feature-light ${on ? "on" : ""}" aria-label="${on ? "On" : "Off"}"></i>` : ""}</button>`;
+    const shard = (key, label, tier, opts) => {
+      const ico = icon(opts?.iconKey || key);
+      const lightHTML = opts?.light ? `<i class="feature-light ${opts.on ? "on" : ""}" aria-label="${opts.on ? "On" : "Off"}"></i>` : "";
+      const modeAttr = opts?.presetMode ? ` data-preset-mode="${opts.presetMode}"` : "";
+      return `<button class="shard ${tier} shard-${key}" data-go="${key}"${modeAttr}><span class="shard-ico">${ico}</span><span class="shard-label">${label}</span>${lightHTML}</button>`;
     };
-    const leftWing = [
+    const realmSwitch = workshopOnly ? `<div class="realm-switch-wrap"><div class="realm-workshop-badge"><span>\uD83D\uDEE0 WORKSHOP ONLY · FUN HIDDEN</span><button type="button" class="quiet-btn realm-cfg">Settings</button></div></div>` : `<div class="realm-switch-wrap"><div class="realm-switch" role="group" aria-label="KazzWare mode"><button type="button" class="realm-pill" data-realm="toolkit" aria-pressed="${realm === "toolkit"}">\uD83D\uDEE0 Toolkit</button><button type="button" class="realm-pill" data-realm="playground" aria-pressed="${realm === "playground"}">⚡ Playground</button></div></div>`;
+    const leftWing = realm === "playground" ? [
+      shard("gallery", "Gallery", "tier-core", { light: true, on: s.galleryEnabled }),
+      shard("twitch", "Twitch Chat", "tier-core", { light: true, on: s.widgetMode === "twitch", presetMode: "twitch" }),
+      shard("twitch", "KazzPhone", "tier-tool", { iconKey: "phone", light: true, on: s.widgetMode === "phone", presetMode: "phone" })
+    ].join("") : [
       shard("edit", "Editor", "tier-core"),
       shard("swipes", "Swipes", "tier-tool"),
-      shard("slop", "De-slop", "tier-tool"),
-      shard("notebook", "Notebook", "tier-tool")
+      shard("slop", "De-slop", "tier-tool")
     ].join("");
-    const rightWing = [
+    const rightWing = realm === "playground" ? [
+      shard("arcade", "Arcade", "tier-core", { light: true, on: fxCount > 0 }),
+      shard("twitch", "Scene OST", "tier-tool", { iconKey: "ost", light: true, on: s.widgetMode === "ost", presetMode: "ost" }),
+      shard("twitch", "RPG HUD", "tier-tool", { iconKey: "rpg", light: true, on: s.widgetMode === "rpg", presetMode: "rpg" })
+    ].join("") : [
       shard("chat", "Chat", "tier-core"),
       shard("timeline", "Summary+", "tier-core"),
-      shard("gallery", "Gallery", "tier-core", true),
-      shard("twitch", s.widgetMode && s.widgetMode !== "mascot" && s.widgetMode !== "twitch" ? s.widgetMode.toUpperCase() : "Twitch", "tier-tool", true)
+      shard("notebook", "Notebook", "tier-tool")
     ].join("");
-    const dock = [
-      shard("commentary", "Commentary", "tier-tweak", true),
-      shard("naming", "Chat names", "tier-tweak", true),
-      `<button class="shard tier-tweak shard-arcade" data-open-tab="arcade"><span class="shard-ico">${icon("arcade")}</span><span class="shard-label">Arcade & FX</span><i class="feature-light ${fxCount > 0 ? "on" : ""}" aria-label="${fxCount > 0 ? "On" : "Off"}"></i></button>`
+    const dock = realm === "playground" ? [
+      shard("commentary", "Commentary", "tier-tweak", { light: true, on: s.commentaryEnabled }),
+      ...s.widgetMode !== "mascot" ? [`<button type="button" class="shard tier-tweak shard-restore" data-restore-mascot><span class="shard-ico">↺</span><span class="shard-label">Restore Mascot</span></button>`] : []
+    ].join("") : [
+      shard("naming", "Chat names", "tier-tweak", { light: true, on: s.autoName })
     ].join("");
-    body.innerHTML = `<div class="orbit">
+    const coreLabel = busy > 0 ? "SYS // PROCESSING" : realm === "playground" ? "SYS // PLAYGROUND" : "SYS // WORKSHOP";
+    body.innerHTML = `${realmSwitch}<div class="orbit">
       <div class="hud-halo" aria-hidden="true">${HALO_SVG}</div>
       <div class="hud-wing hud-wing-left">${leftWing}</div>
       <div class="hud-core">
         <img draggable="false" class="orbit-kazz" src="${busy > 0 ? kazz_working_default : kazz_perched_default}" alt="Kazz perched on his mechanical tail">
-        <span class="hud-core-tag ${busy > 0 ? "busy" : ""}">${busy > 0 ? "SYS // PROCESSING" : "SYS // STANDBY"}</span>
+        <span class="hud-core-tag ${busy > 0 ? "busy" : ""}">${coreLabel}</span>
       </div>
       <div class="hud-wing hud-wing-right">${rightWing}</div>
       <div class="hud-dock">${dock}</div>
     </div>`;
-    body.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => show(b.dataset.go)));
-    body.querySelectorAll("[data-open-tab]").forEach((b) => b.addEventListener("click", () => show(b.dataset.openTab)));
+    body.querySelectorAll("[data-realm]").forEach((b) => b.addEventListener("click", () => {
+      setRealm(b.dataset.realm);
+      render();
+      paintStatus();
+    }));
+    body.querySelector(".realm-cfg")?.addEventListener("click", () => show("settings"));
+    body.querySelector("[data-restore-mascot]")?.addEventListener("click", () => {
+      if (busy > 0)
+        return;
+      run("settings", { settings: { ...s, widgetMode: "mascot", twitchEnabled: false } }, "Kazz mascot restored.");
+    });
+    body.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => {
+      const preset = b.dataset.presetMode;
+      if (preset)
+        twitchDraft = { ...twitchDraft, widgetMode: preset, twitchEnabled: preset === "twitch" };
+      show(b.dataset.go);
+    }));
   }
   function renderEditor() {
     body.innerHTML = `${heading("PRECISION EDIT", "Editor", range ? "SELECTION" : "MESSAGE")}${targetControls()}
@@ -7049,6 +7240,8 @@ async function setup(ctx) {
         <small>Your roleplay connection stays separate. Kazz never sees API keys.</small>
       </div>
       <div class="tier-card">
+        <label class="check feature-toggle" style="margin:0 0 8px"><span>Workshop-only mode (hide Playground & fun toys)</span><input class="workshop-only" type="checkbox" role="switch" ${s.workshopOnly ? "checked" : ""}></label>
+        <small style="margin-bottom:10px">Keeps only genuine writing, continuity, and chat tools visible. Playground widgets and Trophy Case stay safely saved.</small>
         <fieldset style="margin-top:0"><legend>HUD color theme</legend><div class="segments hud-themes" aria-label="HUD theme">${THEME_LIST.map((t) => `<button type="button" data-theme="${t.id}" aria-pressed="${s.theme === t.id}"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${t.swatch};margin-right:5px"></span>${t.label}</button>`).join("")}</div></fieldset>
         <fieldset style="margin-top:10px"><legend>Window size</legend><div class="segments window-sizes" aria-label="Window size">${["compact", "standard", "wide"].map((preset) => `<button type="button" data-panel-size="${preset}" aria-pressed="${!customSize && sizePreset === preset}">${preset[0].toUpperCase() + preset.slice(1)}</button>`).join("")}</div><small>${customSize ? `Custom size: ${panelWidth}×${panelHeight}. Drag the bottom-right grip anytime.` : "Drag the bottom-right grip on any tool screen to resize freely."}</small></fieldset>
         <fieldset class="widget-style-field"><legend>Widget style</legend><div class="segments widget-styles" aria-label="Widget style">${[["auto", "Auto"], ["peeking", "Peeking"], ["floating", "Floating"]].map(([key, label]) => `<button type="button" data-widget-style="${key}" aria-pressed="${s.widgetStyle === key}">${label}</button>`).join("")}</div><small>${s.widgetMode !== "mascot" ? `Screen mode (${s.widgetMode}) is replacing Kazz’s launcher widget (configure in Twitch tab).` : "Auto peeks on small screens. Drag the peeker to either edge."}</small></fieldset>
@@ -7072,6 +7265,7 @@ async function setup(ctx) {
       <div class="note">Only context needed for the task goes to your chosen connection.</div>`;
     const read = () => ({
       ...view.state.settings,
+      workshopOnly: body.querySelector(".workshop-only").checked,
       theme: body.querySelector("[data-theme][aria-pressed=true]")?.dataset.theme ?? view.state.settings.theme,
       chatMaxWords: Number(body.querySelector(".chat-max-words").value),
       maxOutputTokens: Number(body.querySelector(".max-output-tokens").value),

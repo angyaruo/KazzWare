@@ -255,7 +255,11 @@ export function createScreenWidgets(options: Options) {
   let destroyed = false;
   let epoch = 0;
 
-  const currentMode = (): WidgetMode => options.settings()?.widgetMode ?? (options.settings()?.twitchEnabled ? 'twitch' : 'mascot');
+  const currentMode = (): WidgetMode => {
+    const s = options.settings();
+    if (s?.workshopOnly) return 'mascot';
+    return s?.widgetMode ?? (s?.twitchEnabled ? 'twitch' : 'mascot');
+  };
   const hasConnection = () => !!options.settings()?.connectionId;
 
   const boundsFn = () => {

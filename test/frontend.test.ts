@@ -312,21 +312,35 @@ test('opening beside a moved mascot preserves its position through navigation an
 });
 
 async function enableCommentary(h: Awaited<ReturnType<typeof harness>>) {
-  h.open(); h.click('[data-tab=commentary]');
+  h.open(); h.click('[data-realm=playground]'); h.click('[data-go=commentary]');
   const checkbox = h.root.querySelector<HTMLInputElement>('.commentary-enabled')!; checkbox.checked = true;
   h.click('.save-commentary'); await until(() => h.f.state().settings.commentaryEnabled);
   await until(() => !h.root.querySelector<HTMLButtonElement>('.save-commentary')!.disabled); h.click('.close');
 }
-test('home exposes every feature directly and config contains only occasional preferences', async () => {
+test('home separates Toolkit tools from Playground fun across switcher, nav, and Settings', async () => {
   const h = await harness(); h.open();
-  expect(h.root.querySelectorAll('.orbit [data-go]')).toHaveLength(10);
-  h.click('[data-go=commentary]'); expect(h.root.querySelector('.commentary-enabled')).not.toBeNull();
-  h.click('[data-tab=home]'); h.click('[data-go=naming]'); expect(h.root.querySelector('.name-now')).not.toBeNull();
+  const shell = h.root.querySelector<HTMLElement>('.shell')!;
+  expect(shell.dataset.realm).toBe('toolkit');
+  expect(h.root.querySelectorAll('.orbit [data-go]')).toHaveLength(7);
+  expect(h.root.querySelector('[data-go=twitch]')).toBeNull();
+  expect(h.root.querySelector('nav [data-tab=gallery]')).toBeNull();
+  h.click('[data-go=naming]'); expect(h.root.querySelector('.name-now')).not.toBeNull();
   h.click('.quick-settings'); expect(h.root.querySelector('.auto-name')).toBeNull(); expect(h.root.querySelector('.commentary-enabled')).toBeNull();
-  h.click('[data-tab=home]'); h.click('[data-go=swipes]'); expect(h.root.querySelector<HTMLDetailsElement>('.merge-drawer')!.open).toBe(true);
+
+  // Switch to Playground realm and verify entertainment-only HUD + nav scoping.
+  h.click('[data-tab=home]'); h.click('[data-realm=playground]');
+  expect(shell.dataset.realm).toBe('playground');
+  expect(h.root.querySelectorAll('.orbit [data-go]')).toHaveLength(7);
+  expect(h.root.querySelector('[data-go=edit]')).toBeNull();
+  expect(h.root.querySelector('nav [data-tab=slop]')).toBeNull();
+  h.click('[data-go=commentary]'); expect(h.root.querySelector('.commentary-enabled')).not.toBeNull();
+
+  // Switch back cleanly via nav realm button into Toolkit and test swipes.
+  h.click('.nav-realm'); expect(shell.dataset.realm).toBe('toolkit');
+  h.click('[data-go=swipes]'); expect(h.root.querySelector<HTMLDetailsElement>('.merge-drawer')!.open).toBe(true);
   const native = h.native('m1', '', 250); h.click('.pick-message'); native.element.querySelector('p')!.click();
   await until(() => h.root.querySelector<HTMLElement>('.target-name')?.dataset.messageId === 'm1');
-  expect(h.root.querySelector<HTMLElement>('.shell')!.dataset.screen).toBe('swipes');
+  expect(shell.dataset.screen).toBe('swipes');
 });
 
 test('mobile peeker docks after a drag and preserves the desktop launcher position', async () => {
@@ -339,13 +353,13 @@ test('mobile peeker docks after a drag and preserves the desktop launcher positi
   const pointer = (type: string, x: number, y: number) => new h.dom.window.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 });
   button.dispatchEvent(pointer('pointerdown', 340, 400)); h.dom.window.dispatchEvent(pointer('pointermove', 30, 300)); h.dom.window.dispatchEvent(pointer('pointerup', 30, 300));
   expect(pet.x).toBe(8); expect(button.classList.contains('peek-left')).toBe(true);
-  const dockedY = pet.y; button.click(); h.click('[data-go=commentary]'); h.click('.close'); expect(pet.y).toBe(dockedY); expect(pet.x).toBe(8);
+  const dockedY = pet.y; button.click(); h.click('[data-realm=playground]'); h.click('[data-go=commentary]'); h.click('.close'); expect(pet.y).toBe(dockedY); expect(pet.x).toBe(8);
   Object.defineProperty(h.dom.window, 'innerWidth', { value: 1024, configurable: true }); h.dom.window.dispatchEvent(new h.dom.window.Event('resize'));
   expect({ x: pet.x, y: pet.y }).toEqual(desktop); expect(pet.width).toBe(110); expect(button.classList.contains('peek')).toBe(false);
 });
 
 test('commentary preferences persist; until-closed survives skipped events and timed bubbles expire', async () => {
-  const h = await harness(); h.open(); h.click('[data-go=commentary]');
+  const h = await harness(); h.open(); h.click('[data-realm=playground]'); h.click('[data-go=commentary]');
   h.root.querySelector<HTMLInputElement>('.commentary-enabled')!.checked = true;
   h.root.querySelector<HTMLInputElement>('.commentary-interval')!.value = '2';
   h.click('[data-duration="0"]'); h.click('[data-width="360"]'); h.click('.save-commentary');
@@ -616,7 +630,7 @@ test('window size presets, corner resizing, and direct workspace navigation work
   h.click('.hud-resize'); expect(panel.width).toBe(580);
   h.click('.hud-resize'); expect(panel.width).toBe(390);
   h.click('.hud-resize'); expect(panel.width).toBe(450);
-  h.click('[data-go=gallery]'); expect(h.root.querySelector<HTMLElement>('.shell')!.dataset.screen).toBe('gallery');
+  h.click('[data-realm=playground]'); h.click('[data-go=gallery]'); expect(h.root.querySelector<HTMLElement>('.shell')!.dataset.screen).toBe('gallery');
   h.click('.gallery-settings'); expect(h.root.querySelector<HTMLElement>('.shell')!.dataset.screen).toBe('settings');
   expect(h.root.querySelector<HTMLDetailsElement>('.settings-tuning')!.open).toBe(true);
   h.click('[data-panel-size=wide]'); expect(panel.width).toBe(580);
@@ -624,7 +638,7 @@ test('window size presets, corner resizing, and direct workspace navigation work
   grip.dispatchEvent(new h.dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true }));
   expect(panel.width).toBe(628);
   h.click('.reset-panel-size'); expect(panel.width).toBe(450);
-  h.click('[data-tab=chat]'); expect(h.root.querySelector<HTMLElement>('.shell')!.dataset.screen).toBe('chat');
+  h.click('.nav-realm'); h.click('[data-go=chat]'); expect(h.root.querySelector<HTMLElement>('.shell')!.dataset.screen).toBe('chat');
 });
 
 test('twitch chat replaces Kazz launcher with a live screen widget, reacts to messages, and restores mascot when off', async () => {
@@ -633,7 +647,7 @@ test('twitch chat replaces Kazz launcher with a live screen widget, reacts to me
   const petBtn = petRoot.querySelector<HTMLButtonElement>('button.mascot')!;
   const screen = petRoot.querySelector<HTMLElement>('.twitch-screen')!;
   expect(petBtn.hidden).toBe(false); expect(screen.hidden).toBe(true);
-  h.open(); h.click('[data-go=twitch]');
+  h.open(); h.click('[data-realm=playground]'); h.click('[data-go=twitch]');
   expect(h.root.querySelector<HTMLElement>('.shell')!.dataset.screen).toBe('twitch');
   h.f.outputs.push('{"viewers":1580,"messages":[{"author":"stream_fan","badge":"SUB","text":"<script>x=1</script>WHO IS KNOCKING KEKW"}]}');
   h.root.querySelector<HTMLInputElement>('.twitch-enabled')!.checked = true;
@@ -683,8 +697,8 @@ test('themes, swap-in screens (Phone, OST, RPG), and Arcade toys (Ticker, Trophi
   h.click('.save-settings'); await until(() => h.f.state().settings.theme === 'violet');
   expect(pet.root.style.getPropertyValue('--coral')).toBe('#a970ff');
 
-  // Swap into KazzPhone backstage chat without adding extra widgets.
-  h.click('[data-tab=twitch]');
+  // Swap into KazzPhone backstage chat without adding extra widgets (navigate via Playground realm).
+  h.click('[data-tab=home]'); h.click('[data-realm=playground]'); h.click('[data-tab=twitch]');
   h.f.outputs.push('{"channel":"Cast Backstage","messages":[{"sender":"Elias","handle":"@keeper","color":"#b6d8ea","text":"why is the staircase so tall"}]}');
   h.click('[data-wmode=phone]'); h.click('.save-twitch');
   await until(() => h.f.state().settings.widgetMode === 'phone');
@@ -738,4 +752,27 @@ test('themes, swap-in screens (Phone, OST, RPG), and Arcade toys (Ticker, Trophi
   choicesBar.shadowRoot!.querySelector<HTMLButtonElement>('[data-choice-id]')!.click();
   choicesBar.shadowRoot!.querySelector<HTMLButtonElement>('.ch-draft')!.click();
   expect(h.draft()).toBe('Hand me the brass key now.');
+
+  // Enabling Workshop-only mode hides Playground UI & mutes fun widgets/portals without erasing saved prefs.
+  h.open(); h.click('.quick-settings');
+  h.root.querySelector<HTMLInputElement>('.workshop-only')!.checked = true;
+  h.click('.save-settings'); await until(() => h.f.state().settings.workshopOnly);
+  expect(h.root.querySelector('[data-realm=playground]')).toBeNull();
+  expect(h.root.querySelector('.nav-realm')).toBeNull();
+  h.click('.close');
+  expect(petRoot.querySelector<HTMLButtonElement>('button.mascot')!.hidden).toBe(false);
+  expect(rpgEl.hidden).toBe(true);
+  expect(ticker.hidden).toBe(true);
+  expect(choicesBar.hidden).toBe(true);
+  expect(pet.width).toBe(110); expect(pet.height).toBe(110);
+
+  // Turning Workshop-only mode back off restores saved RPG widget & Playground overlays cleanly.
+  h.open(); h.click('.quick-settings');
+  h.root.querySelector<HTMLInputElement>('.workshop-only')!.checked = false;
+  h.click('.save-settings'); await until(() => !h.f.state().settings.workshopOnly);
+  expect(h.root.querySelector('.nav-realm')).not.toBeNull();
+  h.click('.close');
+  expect(rpgEl.hidden).toBe(false);
+  expect(ticker.hidden).toBe(false);
+  expect(choicesBar.hidden).toBe(false);
 });

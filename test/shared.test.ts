@@ -47,5 +47,7 @@ test('theme, widgetMode, gallery formats fic/video, and toy toggles validate cle
   expect(() => settings({ ...DEFAULTS, widgetMode: 'radio' })).toThrow('widget mode');
   expect(() => settings({ ...DEFAULTS, phoneInterval: 9 })).toThrow();
   expect(() => settings({ ...DEFAULTS, tickerEnabled: 'yes' })).toThrow();
+  expect(() => settings({ ...DEFAULTS, workshopOnly: 'yes' })).toThrow();
+  expect(settings({ ...DEFAULTS, workshopOnly: true }).workshopOnly).toBe(true);
   expect(settings({ ...DEFAULTS, twitchEnabled: true }).widgetMode).toBe('twitch');
 });

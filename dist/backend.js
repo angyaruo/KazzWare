@@ -8,7 +8,7 @@ async function fingerprint(value) {
 
 // src/shared.ts
 var CHANNEL = "kazzware.v1";
-var DEFAULTS = { connectionId: "", maxOutputTokens: 8192, chatMaxWords: 80, slop: ["a shiver ran down", "a testament to", "couldn\u2019t help but", "could not help but", "orbs"], wholeWords: true, galleryEnabled: false, commentaryEnabled: false, commentaryDuration: 14, commentaryWidth: 280, commentaryInterval: 1, theme: "coral", widgetMode: "mascot", twitchEnabled: false, twitchInterval: 15, twitchTriggerOnMessage: true, twitchWidth: 300, twitchHeight: 360, twitchMood: "chaotic", twitchPredictions: true, twitchAlerts: true, twitchVtuber: true, twitchToCommentary: true, phoneInterval: 30, phoneTriggerOnMessage: true, ostAutoUpdate: true, ostAudioEnabled: false, rpgAutoUpdate: true, tickerEnabled: false, trophiesEnabled: false, choicesEnabled: false, mobilePeek: true, widgetStyle: "auto", interval: 5, format: "random", contextMessages: 30, mascotSize: 110, autoName: false, nameInterval: 20, timelineAuto: false, timelineInject: false, spoilersEnabled: false };
+var DEFAULTS = { connectionId: "", maxOutputTokens: 8192, chatMaxWords: 80, slop: ["a shiver ran down", "a testament to", "couldn\u2019t help but", "could not help but", "orbs"], wholeWords: true, workshopOnly: false, galleryEnabled: false, commentaryEnabled: false, commentaryDuration: 14, commentaryWidth: 280, commentaryInterval: 1, theme: "coral", widgetMode: "mascot", twitchEnabled: false, twitchInterval: 15, twitchTriggerOnMessage: true, twitchWidth: 300, twitchHeight: 360, twitchMood: "chaotic", twitchPredictions: true, twitchAlerts: true, twitchVtuber: true, twitchToCommentary: true, phoneInterval: 30, phoneTriggerOnMessage: true, ostAutoUpdate: true, ostAudioEnabled: false, rpgAutoUpdate: true, tickerEnabled: false, trophiesEnabled: false, choicesEnabled: false, mobilePeek: true, widgetStyle: "auto", interval: 5, format: "random", contextMessages: 30, mascotSize: 110, autoName: false, nameInterval: 20, timelineAuto: false, timelineInject: false, spoilersEnabled: false };
 function emptyState() {
   return { version: 1, story: emptyStory(), settings: { ...DEFAULTS, slop: [...DEFAULTS.slop] }, undo: [], turns: [], conversation: { id: "initial", title: "New conversation", createdAt: Date.now(), updatedAt: Date.now() }, conversations: [], summaries: [], pages: [], counted: [], commented: [], commentaryCount: 0, count: 0, lorebooks: [], twitchMessages: [], twitchViewers: 1240, twitchAlerts: [], twitchPrediction: null, twitchVtuberLine: "", phoneMessages: [], phoneChannel: "Cast Backstage", ostTrack: null, rpgSnapshot: null, newsItems: [], trophies: [], choices: [] };
 }
@@ -33,7 +33,7 @@ function settings(value) {
     throw new Error("Invalid connection or phrase list (maximum 300 phrases).");
   if (typeof v.wholeWords !== "boolean" || typeof v.galleryEnabled !== "boolean" || v.commentaryEnabled !== undefined && typeof v.commentaryEnabled !== "boolean")
     throw new Error("Invalid toggle.");
-  for (const key of ["autoName", "timelineAuto", "timelineInject", "spoilersEnabled", "mobilePeek", "twitchEnabled", "twitchTriggerOnMessage", "twitchPredictions", "twitchAlerts", "twitchVtuber", "twitchToCommentary", "phoneTriggerOnMessage", "ostAutoUpdate", "ostAudioEnabled", "rpgAutoUpdate", "tickerEnabled", "trophiesEnabled", "choicesEnabled"])
+  for (const key of ["workshopOnly", "autoName", "timelineAuto", "timelineInject", "spoilersEnabled", "mobilePeek", "twitchEnabled", "twitchTriggerOnMessage", "twitchPredictions", "twitchAlerts", "twitchVtuber", "twitchToCommentary", "phoneTriggerOnMessage", "ostAutoUpdate", "ostAudioEnabled", "rpgAutoUpdate", "tickerEnabled", "trophiesEnabled", "choicesEnabled"])
     if (v[key] !== undefined && typeof v[key] !== "boolean")
       throw new Error("Invalid toggle.");
   if (v.widgetStyle !== undefined && !["auto", "peeking", "floating"].includes(String(v.widgetStyle)))
@@ -58,6 +58,7 @@ function settings(value) {
     chatMaxWords: integer(v.chatMaxWords ?? 80, 0, 2000),
     slop: [...new Set(v.slop.map((x) => string(x, "Phrase", 200).trim()))],
     wholeWords: v.wholeWords,
+    workshopOnly: v.workshopOnly === true,
     galleryEnabled: v.galleryEnabled,
     commentaryEnabled: v.commentaryEnabled === true,
     commentaryDuration: v.commentaryDuration === 0 ? 0 : integer(v.commentaryDuration ?? 14, 3, 120),
@@ -590,7 +591,7 @@ function galleryFormatGuide(format) {
   }
 }
 async function runTwitchTick(job, data) {
-  if (!job.state.settings.twitchEnabled)
+  if (job.state.settings.workshopOnly || !job.state.settings.twitchEnabled)
     return null;
   const context = await job.context(typeof data.messageId === "string" ? data.messageId : undefined);
   const moodGuide = {
@@ -694,7 +695,7 @@ async function runTwitchTick(job, data) {
   return { viewers, messages: added, prediction, alert, vtuberLine: job.state.twitchVtuberLine };
 }
 async function runPhoneTick(job, data) {
-  if (job.state.settings.widgetMode !== "phone")
+  if (job.state.settings.workshopOnly || job.state.settings.widgetMode !== "phone")
     return null;
   const context = await job.context(typeof data.messageId === "string" ? data.messageId : undefined);
   const recent = job.state.phoneMessages.slice(-12).map((m) => `${m.sender}${m.own ? " [YOU/DIRECTOR]" : ""}: ${m.text}`);
@@ -879,6 +880,8 @@ async function runChoicesTick(job) {
 }
 async function runFxPulse(job, messageId) {
   const s = job.state.settings;
+  if (s.workshopOnly)
+    return null;
   const needOst = s.widgetMode === "ost" && s.ostAutoUpdate;
   const needRpg = s.widgetMode === "rpg" && s.rpgAutoUpdate;
   const needNews = s.tickerEnabled;
@@ -1466,12 +1469,14 @@ ${instruction}` }, { role: "user", content: JSON.stringify(data) }];
         await this.lorebook(job);
         return this.view(job);
       case "gallery":
+        if (job.state.settings.workshopOnly)
+          throw new Error("Turn off Workshop-only mode in Settings to use Peanut Gallery.");
         if (!job.state.settings.galleryEnabled)
           throw new Error("Enable the Peanut Gallery first.");
         await this.gallery(job);
         return this.view(job);
       case "tick": {
-        if (!job.state.settings.galleryEnabled || data.generationType !== "normal" || data.error || typeof data.messageId !== "string")
+        if (job.state.settings.workshopOnly || !job.state.settings.galleryEnabled || data.generationType !== "normal" || data.error || typeof data.messageId !== "string")
           return null;
         const message = (await this.messages(job)).find((m) => m.id === data.messageId);
         if (!message || message.is_user || job.state.counted.includes(message.id))
@@ -1508,7 +1513,7 @@ ${instruction}` }, { role: "user", content: JSON.stringify(data) }];
     }
   }
   async commentary(job, data) {
-    if (!job.state.settings.commentaryEnabled)
+    if (job.state.settings.workshopOnly || !job.state.settings.commentaryEnabled)
       return null;
     const message = (await this.messages(job)).at(-1);
     if (!message || message.id !== data.messageId || !message.content.trim() || !sameMessage(message, String(data.expected), Number(data.swipe)))

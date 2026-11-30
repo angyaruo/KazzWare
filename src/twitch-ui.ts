@@ -541,7 +541,7 @@ export function createTwitchController(options: TwitchControllerOptions) {
   let nextWaveAt = 0;
   let lastSize: PanelDimensions | undefined;
 
-  const isEnabled = () => options.hasChat() && !!options.settings()?.twitchEnabled;
+  const isEnabled = () => options.hasChat() && !options.settings()?.workshopOnly && !!options.settings()?.twitchEnabled;
   const hasConnection = () => !!options.settings()?.connectionId;
 
   const drag = draggable(header, widget);
@@ -790,8 +790,10 @@ export function createTwitchController(options: TwitchControllerOptions) {
   }
 
   function sync(view?: View) {
-    const enabled = !!view?.state.settings.twitchEnabled && options.hasChat();
-    const mode = view?.state.settings.widgetMode ?? (enabled ? 'twitch' : 'mascot');
+    const enabled = !!view?.state.settings.twitchEnabled && !view?.state.settings.workshopOnly && options.hasChat();
+    const mode = view?.state.settings.workshopOnly
+      ? 'mascot'
+      : (view?.state.settings.widgetMode ?? (enabled ? 'twitch' : 'mascot'));
     if (enabled) petButton.hidden = true;
     else if (mode === 'mascot') petButton.hidden = false;
     screen.hidden = !enabled;
@@ -943,8 +945,8 @@ export function renderTwitchTab(
   const widgetModes: [WidgetMode, string][] = [
     ['mascot', 'Mascot'],
     ['twitch', 'Twitch'],
-    ['phone', 'KazzPhone'],
-    ['ost', 'Scene OST'],
+    ['phone', 'Phone'],
+    ['ost', 'OST'],
     ['rpg', 'RPG HUD'],
   ];
 

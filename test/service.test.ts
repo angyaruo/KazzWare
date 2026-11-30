@@ -274,4 +274,12 @@ test('KazzPhone, OST, RPG HUD, Ticker, Trophy deduplication, Choices, and batche
   f.outputs.push('{"unlock":true,"title":"Not Tonight","description":"Dup","icon":"🔑","rarity":"rare"}');
   expect((await f.request('trophyTick')).result).toBeNull();
   expect(f.state().trophies).toHaveLength(1);
+
+  // Workshop-only mode mutes background Playground ticks while preserving saved widgets/trophies.
+  await f.request('settings', { settings: { ...f.state().settings, workshopOnly: true, twitchEnabled: true, commentaryEnabled: true, galleryEnabled: true } });
+  expect((await f.request('twitchTick', { reason: 'manual' })).result).toBeNull();
+  expect((await f.request('fxPulse', { messageId: 'm1' })).result).toBeNull();
+  expect((await f.request('commentary', { messageId: 'm1', expected: f.messages.get('chat-a')![0].content, swipe: 0 })).result).toBeNull();
+  expect((await f.request('gallery')).ok).toBe(false);
+  expect(f.state().trophies).toHaveLength(1);
 });
