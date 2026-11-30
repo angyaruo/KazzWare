@@ -311,7 +311,7 @@ async function enableCommentary(h: Awaited<ReturnType<typeof harness>>) {
 }
 test('home exposes every feature directly and config contains only occasional preferences', async () => {
   const h = await harness(); h.open();
-  expect(h.root.querySelectorAll('.orbit [data-go]')).toHaveLength(9);
+  expect(h.root.querySelectorAll('.orbit [data-go]')).toHaveLength(10);
   h.click('[data-go=commentary]'); expect(h.root.querySelector('.commentary-enabled')).not.toBeNull();
   h.click('[data-tab=home]'); h.click('[data-go=naming]'); expect(h.root.querySelector('.name-now')).not.toBeNull();
   h.click('.quick-settings'); expect(h.root.querySelector('.auto-name')).toBeNull(); expect(h.root.querySelector('.commentary-enabled')).toBeNull();
@@ -599,4 +599,69 @@ test('widget style overrides the device, restores each pose position and scales 
   Object.defineProperty(h.dom.window, 'innerWidth', { value: 1024, configurable: true }); h.dom.window.dispatchEvent(new h.dom.window.Event('resize'));
   expect(button.classList.contains('peek')).toBe(false); expect(pet.root.shadowRoot!.querySelector('img')!.src).toContain('kazz-curled.png');
   expect(h.widgets).toHaveLength(2); expect(h.f.updates).toHaveLength(0); expect(h.f.modelInputs).toHaveLength(0);
+});
+
+test('window size presets, corner resizing, and direct workspace navigation work cleanly', async () => {
+  const h = await harness(), panel = h.widgets[1];
+  h.open();
+  expect(panel.width).toBe(450);
+  h.click('.hud-resize'); expect(panel.width).toBe(580);
+  h.click('.hud-resize'); expect(panel.width).toBe(390);
+  h.click('.hud-resize'); expect(panel.width).toBe(450);
+  h.click('[data-go=gallery]'); expect(h.root.querySelector<HTMLElement>('.shell')!.dataset.screen).toBe('gallery');
+  h.click('.gallery-settings'); expect(h.root.querySelector<HTMLElement>('.shell')!.dataset.screen).toBe('settings');
+  expect(h.root.querySelector<HTMLDetailsElement>('.settings-tuning')!.open).toBe(true);
+  h.click('[data-panel-size=wide]'); expect(panel.width).toBe(580);
+  const grip = h.root.querySelector<HTMLButtonElement>('.resize-handle')!;
+  grip.dispatchEvent(new h.dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true }));
+  expect(panel.width).toBe(628);
+  h.click('.reset-panel-size'); expect(panel.width).toBe(450);
+  h.click('[data-tab=chat]'); expect(h.root.querySelector<HTMLElement>('.shell')!.dataset.screen).toBe('chat');
+});
+
+test('twitch chat replaces Kazz launcher with a live screen widget, reacts to messages, and restores mascot when off', async () => {
+  const h = await harness(), pet = h.widgets[0];
+  const petRoot = pet.root.shadowRoot!;
+  const petBtn = petRoot.querySelector<HTMLButtonElement>('button.mascot')!;
+  const screen = petRoot.querySelector<HTMLElement>('.twitch-screen')!;
+  expect(petBtn.hidden).toBe(false); expect(screen.hidden).toBe(true);
+  h.open(); h.click('[data-go=twitch]');
+  expect(h.root.querySelector<HTMLElement>('.shell')!.dataset.screen).toBe('twitch');
+  h.f.outputs.push('{"viewers":1580,"messages":[{"author":"stream_fan","badge":"SUB","text":"<script>x=1</script>WHO IS KNOCKING KEKW"}]}');
+  h.root.querySelector<HTMLInputElement>('.twitch-enabled')!.checked = true;
+  h.click('[data-tw-sec="30"]');
+  h.click('.save-twitch');
+  await until(() => h.f.state().settings.twitchEnabled && h.f.state().settings.twitchInterval === 30);
+  await until(() => !h.root.querySelector<HTMLButtonElement>('.save-twitch')!.disabled);
+  h.click('.close');
+  expect(pet.visible).toBe(true); expect(petBtn.hidden).toBe(true); expect(screen.hidden).toBe(false);
+  expect(pet.width).toBe(300); expect(pet.height).toBe(360);
+  await until(() => screen.querySelectorAll('.twitch-msg').length === 1);
+  expect(screen.querySelector('.twitch-log script')).toBeNull();
+  expect(screen.querySelector('.tw-emote')!.textContent).toBe('KEKW');
+  expect(screen.querySelector('.twitch-viewers')!.textContent).toContain('1.6k');
+  // Broadcaster input sends a LIVE message directly into the widget.
+  const sayInput = screen.querySelector<HTMLInputElement>('.twitch-say-input')!;
+  sayInput.value = 'stay tuned chat';
+  screen.querySelector<HTMLFormElement>('.twitch-say-form')!.dispatchEvent(new h.dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  await until(() => screen.querySelectorAll('.twitch-msg').length === 2);
+  expect(screen.querySelector('.twitch-msg.own')!.textContent).toContain('stay tuned chat');
+  // Real-time roleplay generation triggers a new reaction wave when unpaused.
+  h.f.outputs.push('{"viewers":1820,"messages":[{"author":"chatter2","text":"monkaS run"}]}');
+  h.event({ chatId: 'chat-a', messageId: 'm1', generationType: 'normal' });
+  await until(() => screen.querySelectorAll('.twitch-msg').length === 3);
+  // Pausing stops subsequent event waves; turning Twitch chat off restores Kazz mascot.
+  screen.querySelector<HTMLButtonElement>('.twitch-pause')!.click();
+  h.event({ chatId: 'chat-a', messageId: 'm1', generationType: 'normal' });
+  await settleView();
+  expect(screen.querySelectorAll('.twitch-msg')).toHaveLength(3);
+  screen.querySelector<HTMLButtonElement>('.twitch-config')!.click();
+  expect(h.root.querySelector<HTMLElement>('.shell')!.dataset.screen).toBe('twitch');
+  h.root.querySelector<HTMLInputElement>('.twitch-enabled')!.checked = false;
+  h.click('.save-twitch');
+  await until(() => !h.f.state().settings.twitchEnabled);
+  await until(() => !h.root.querySelector<HTMLButtonElement>('.save-twitch')!.disabled);
+  h.click('.close');
+  expect(petBtn.hidden).toBe(false); expect(screen.hidden).toBe(true);
+  expect(pet.width).toBe(110); expect(pet.height).toBe(110);
 });

@@ -13,7 +13,7 @@ const field = (label: string, name: string, text: string, max = 120) => `<label 
 
 export function mountMerger(body: HTMLElement, ui: StoryUI) {
   const container = document.createElement('details'); container.className = 'merge-drawer';
-  container.innerHTML = `<summary>⤨ Swipe merger </summary><p>Keep the originals. Create one new active swipe.</p><button class="load-swipes" data-mutate>Open this message’s swipes</button><div class="swipe-source"></div>`;
+  container.innerHTML = `<summary>⤨ Swipe merger</summary><p class="muted">Keep original swipes intact and synthesize one new active swipe.</p><button class="load-swipes" data-mutate>Open this message’s swipes</button><div class="swipe-source"></div>`;
   body.insertBefore(container, body.querySelector('h3'));
   container.querySelector('button')!.addEventListener('click', async () => {
     const target = ui.target(); if (!target || ui.busy()) { ui.notify('Pick a message in the native chat first.', true); return; }
@@ -23,7 +23,7 @@ export function mountMerger(body: HTMLElement, ui: StoryUI) {
     try {
       const snapshot = await ui.rpc<SwipeSet>('swipes', { messageId: target.id });
       if (!container.isConnected || ui.target()?.id !== target.id) return;
-      source.innerHTML = `<p>${snapshot.swipes.length} swipes · choose at least two</p><form class="merge-form"><div class="swipe-choices">${snapshot.swipes.map((text, index) => `<label class="swipe-choice"><span><input type="checkbox" name="swipe" value="${index}"> SWIPE ${index + 1}${index === snapshot.active ? ' / ACTIVE' : ''}</span><pre>${e(text)}</pre></label>`).join('')}</div><label class="field">What should survive the merge?<textarea name="direction" maxlength="8000" placeholder="Keep swipe 1’s dialogue, swipe 3’s ending… Leave blank to let Kazz handle it."></textarea></label><button class="primary merge-now" disabled data-mutate>Merge into a new swipe</button></form>`;
+      source.innerHTML = `<p class="muted">${snapshot.swipes.length} swipes · choose at least two</p><form class="merge-form"><div class="swipe-choices">${snapshot.swipes.map((text, index) => `<label class="swipe-choice"><span><input type="checkbox" name="swipe" value="${index}"> SWIPE ${index + 1}${index === snapshot.active ? ' / ACTIVE' : ''}</span><pre>${e(text)}</pre></label>`).join('')}</div><label class="field">What should survive the merge?<textarea name="direction" maxlength="8000" placeholder="Keep swipe 1’s dialogue, swipe 3’s ending… Leave blank to let Kazz handle it."></textarea></label><button class="primary merge-now" disabled data-mutate>Merge into a new swipe</button></form>`;
       const form = source.querySelector('form')!, submit = source.querySelector<HTMLButtonElement>('.merge-now')!;
       const indices = () => Array.from(form.querySelectorAll<HTMLInputElement>('input:checked')).map(input => Number(input.value));
       form.addEventListener('change', () => { submit.disabled = indices().length < 2 || ui.busy(); });
@@ -38,7 +38,7 @@ export function mountMerger(body: HTMLElement, ui: StoryUI) {
   const records = ui.view().state.story.merges.filter(m => m.status !== 'undone');
   if (records.length) {
     const history = document.createElement('div'); history.className = 'merge-history';
-    history.innerHTML = `<h3>Swipe merge Undo</h3>${[...records].reverse().map(m => `<button data-merge-undo="${e(m.id)}" data-mutate>Undo merge · ${new Date(m.createdAt).toLocaleString()}</button>`).join('')}`;
+    history.innerHTML = `<h3>Swipe merge Undo</h3>${[...records].reverse().map(m => `<button class="quiet-btn" data-merge-undo="${e(m.id)}" data-mutate>Undo merge · ${new Date(m.createdAt).toLocaleString()}</button>`).join('')}`;
     history.querySelectorAll<HTMLButtonElement>('button').forEach(button => button.addEventListener('click', () => { void ui.run('undoMerge', { id: button.dataset.mergeUndo }, 'Merge undone. Original swipes and selection restored.'); }));
     body.append(history);
   }
@@ -46,7 +46,26 @@ export function mountMerger(body: HTMLElement, ui: StoryUI) {
 
 export function renderTimeline(body: HTMLElement, ui: StoryUI, shown: number, more: () => void) {
   const { story, settings } = ui.view().state, entries = story.timeline.slice(-shown);
-  body.innerHTML = `<div class="section-head"><div class="eyebrow">07 / MEMORY FRAGMENTS</div><h2>Summary+</h2><span class="badge">THE CANON / THE MAYBE</span></div><p class="muted">Two-line notes for continuity. Dates and times belong to the story.</p><div class="timeline-switches"><label class="check"><input class="timeline-auto" type="checkbox" data-mutate ${settings.timelineAuto ? 'checked' : ''}>Summarize new messages automatically</label><label class="check"><input class="timeline-inject" type="checkbox" data-mutate ${settings.timelineInject ? 'checked' : ''}>Include current timeline notes in the roleplay prompt</label><small>Prompt injection requires Lumiverse’s Interceptor permission. Stale notes are excluded.</small></div><div class="row field"><button class="primary summarize-one" data-mutate>Summarize selected message</button><button class="fill-timeline" data-mutate>Fill next 10 gaps</button></div><small>Uses Kazz’s selected connection. Each summary is a separate model call. ${story.timeline.length} / 500 saved.</small><div class="memory-timeline">${story.timeline.length > shown ? '<button class="older-notes">↑ Earlier fragments</button>' : ''}${entries.map((entry, index) => `<article class="memory-node ${entry.stale ? 'stale' : ''}" style="--node:${index % 4}"><div class="memory-date"><span>${e(entry.storyDate || 'DATE UNKNOWN')}</span><time>${e(entry.storyTime || 'TIME UNKNOWN')}</time></div><details><summary><span class="memory-summary">${e(entry.summary)}</span><span class="memory-meta">${e([entry.location, entry.characters].filter(Boolean).join(' · ') || 'No extra scene facts')}${entry.stale ? ' · SOURCE CHANGED' : entry.manual ? ' · EDITED' : ''}</span></summary><p class="muted">Swipe ${entry.swipe + 1} · ${entry.stale ? 'Refresh the summary from the current source before it can be injected.' : 'Current source matched.'}</p><form data-entry="${e(entry.id)}"><label class="field">Summary (up to two lines)<textarea name="summary" maxlength="300" rows="2">${e(entry.summary)}</textarea></label><div class="story-fields">${field('In-story date', 'storyDate', entry.storyDate, 80)}${field('In-story time', 'storyTime', entry.storyTime, 80)}</div>${field('Place', 'location', entry.location)}${field('People', 'characters', entry.characters, 180)}<div class="row"><button class="primary" data-mutate>Save note</button><button type="button" data-refresh="${e(entry.messageId)}" data-mutate>Resummarize</button><button type="button" data-jump="${e(entry.messageId)}">Find source</button><button type="button" data-delete="${e(entry.id)}" data-mutate>Delete note</button></div></form></details></article>`).join('') || '<div class="empty">No fragments yet. Pick a native message to start, or fill the first ten gaps.</div>'}</div><section class="future-section"><div class="eyebrow">NOT CANON. NOT YET.</div><h3>Spoilers ahead</h3><label class="check"><input class="spoilers-enabled" type="checkbox" data-mutate ${settings.spoilersEnabled ? 'checked' : ''}>Let Kazz assess and inject planned events</label><p class="muted">“After N messages” is the earliest opportunity. Kazz can defer a beat to protect the current scene. Mark an event fulfilled once it happens.</p><form class="new-spoiler"><label class="field">Something you want to happen or be mentioned<textarea name="text" maxlength="2000" placeholder="The letter finally reaches her. Let it land after the argument."></textarea></label><div class="story-fields"><label>Timing<select name="timing"><option value="auto">Let Kazz decide</option value="after">After N new messages</option></select></label><label>Messages<input name="delay" type="number" min="0" max="1000" value="10"></label></div><button class="primary" data-mutate>Add future beat</button></form><button class="assess-future" data-mutate ${settings.spoilersEnabled ? '' : 'disabled'}>Assess the scene now</button><div class="future-beats">${story.spoilers.map(event => `<details class="future-beat ${event.status}"><summary><span class="badge">${event.status.toUpperCase()}</span> ${e(event.text.slice(0, 100))}</summary><p>${e(event.reason || 'Waiting for a scene assessment.')}</p><form data-spoiler="${e(event.id)}"><label class="field">Future event<textarea name="text" maxlength="2000">${e(event.text)}</textarea></label><div class="story-fields"><label>Timing<select name="timing"><option value="auto" ${event.afterMessages === null ? 'selected' : ''}>Let Kazz decide</option><option value="after" ${event.afterMessages !== null ? 'selected' : ''}>After N new messages</option></select></label><label>Messages<input name="delay" type="number" min="0" max="1000" value="${event.afterMessages ?? 10}"></label></div><label>Status<select name="status">${['planned', 'paused', 'fulfilled'].map(status => `<option ${status === (event.status === 'ready' ? 'planned' : event.status) ? 'selected' : ''}>${status}</option>`).join('')}</select></label><div class="row field"><button class="primary" data-mutate>Save event</button><button type="button" data-remove-spoiler="${e(event.id)}" data-mutate>Delete event</button></div></form></details>`).join('')}</div></section>`;
+  body.innerHTML = `<div class="section-head"><div><div class="eyebrow">CONTINUITY TIMELINE</div><h2>Summary+</h2></div><span class="badge">${story.timeline.length} / 500</span></div>
+    <div class="tier-hero">
+      <p class="muted" style="margin-bottom:10px">Capture two-line canon notes per message with in-story dates, locations, and cast.</p>
+      <div class="row"><button class="primary summarize-one" data-mutate>Summarize selected message</button><button class="fill-timeline" data-mutate>Fill next 10 gaps</button></div>
+      <small>Uses Kazz’s selected connection. Each summary is one model call.</small>
+    </div>
+    <details class="tweak-group timeline-switches">
+      <summary>Automation & prompt injection</summary>
+      <label class="check"><input class="timeline-auto" type="checkbox" data-mutate ${settings.timelineAuto ? 'checked' : ''}>Summarize new messages automatically</label>
+      <label class="check"><input class="timeline-inject" type="checkbox" data-mutate ${settings.timelineInject ? 'checked' : ''}>Include current timeline notes in the roleplay prompt</label>
+      <small>Prompt injection requires Lumiverse’s Interceptor permission. Stale notes are excluded.</small>
+    </details>
+    <div class="memory-timeline">${story.timeline.length > shown ? '<button class="older-notes quiet-btn">↑ Earlier fragments</button>' : ''}${entries.map((entry, index) => `<article class="memory-node ${entry.stale ? 'stale' : ''}" style="--node:${index % 4}"><div class="memory-date"><span>${e(entry.storyDate || 'DATE UNKNOWN')}</span><time>${e(entry.storyTime || 'TIME UNKNOWN')}</time></div><details><summary><span class="memory-summary">${e(entry.summary)}</span><span class="memory-meta">${e([entry.location, entry.characters].filter(Boolean).join(' · ') || 'No extra scene facts')}${entry.stale ? ' · SOURCE CHANGED' : entry.manual ? ' · EDITED' : ''}</span></summary><p class="muted" style="margin-top:8px;font-size:11.5px">Swipe ${entry.swipe + 1} · ${entry.stale ? 'Refresh the summary from the current source before it can be injected.' : 'Current source matched.'}</p><form data-entry="${e(entry.id)}"><label class="field">Summary (up to two lines)<textarea name="summary" maxlength="300" rows="2">${e(entry.summary)}</textarea></label><div class="story-fields">${field('In-story date', 'storyDate', entry.storyDate, 80)}${field('In-story time', 'storyTime', entry.storyTime, 80)}</div>${field('Place', 'location', entry.location)}${field('People', 'characters', entry.characters, 180)}<div class="row"><button class="primary" data-mutate>Save note</button><button type="button" data-refresh="${e(entry.messageId)}" data-mutate>Resummarize</button><button type="button" data-jump="${e(entry.messageId)}">Find source</button><button type="button" class="quiet-btn" data-delete="${e(entry.id)}" data-mutate>Delete</button></div></form></details></article>`).join('') || '<div class="empty">No fragments yet. Pick a native message to start, or fill the first ten gaps.</div>'}</div>
+    <section class="future-section">
+      <div class="section-head" style="margin-bottom:10px"><div><div class="eyebrow">NOT CANON · FUTURE INTENTION</div><h3>Spoilers ahead</h3></div><span class="badge">${story.spoilers.length}</span></div>
+      <label class="check feature-toggle"><span>Let Kazz assess & inject planned events</span><input class="spoilers-enabled" type="checkbox" role="switch" data-mutate ${settings.spoilersEnabled ? 'checked' : ''}></label>
+      <p class="muted" style="font-size:12px">“After N messages” is an earliest opportunity. Kazz can defer a beat to protect the current scene.</p>
+      <form class="new-spoiler tier-card"><label class="field" style="margin-top:0">Something you want to happen or be mentioned<textarea name="text" maxlength="2000" placeholder="The letter finally reaches her. Let it land after the argument."></textarea></label><div class="story-fields"><label>Timing<select name="timing"><option value="auto">Let Kazz decide</option><option value="after">After N new messages</option></select></label><label>Messages<input name="delay" type="number" min="0" max="1000" value="10"></label></div><div class="row" style="margin-top:12px"><button class="primary" data-mutate>Add future beat</button><button type="button" class="assess-future" data-mutate ${settings.spoilersEnabled ? '' : 'disabled'}>Assess scene now</button></div></form>
+      <div class="future-beats">${story.spoilers.map(event => `<details class="future-beat ${event.status}"><summary><span class="badge">${event.status.toUpperCase()}</span> ${e(event.text.slice(0, 100))}</summary><p>${e(event.reason || 'Waiting for a scene assessment.')}</p><form data-spoiler="${e(event.id)}"><label class="field">Future event<textarea name="text" maxlength="2000">${e(event.text)}</textarea></label><div class="story-fields"><label>Timing<select name="timing"><option value="auto" ${event.afterMessages === null ? 'selected' : ''}>Let Kazz decide</option><option value="after" ${event.afterMessages !== null ? 'selected' : ''}>After N new messages</option></select></label><label>Messages<input name="delay" type="number" min="0" max="1000" value="${event.afterMessages ?? 10}"></label></div><label class="field">Status<select name="status">${['planned', 'paused', 'fulfilled'].map(status => `<option ${status === (event.status === 'ready' ? 'planned' : event.status) ? 'selected' : ''}>${status}</option>`).join('')}</select></label><div class="row field"><button class="primary" data-mutate>Save event</button><button type="button" class="quiet-btn" data-remove-spoiler="${e(event.id)}" data-mutate>Delete event</button></div></form></details>`).join('')}</div>
+    </section>`;
   const toggle = (selector: string, key: keyof Settings) => body.querySelector<HTMLInputElement>(selector)!.addEventListener('change', event => { void ui.run('settings', { settings: { ...ui.view().state.settings, [key]: (event.target as HTMLInputElement).checked } }, 'Timeline preferences saved for this chat.'); });
   toggle('.timeline-auto', 'timelineAuto'); toggle('.timeline-inject', 'timelineInject'); toggle('.spoilers-enabled', 'spoilersEnabled');
   body.querySelector('.summarize-one')!.addEventListener('click', () => { const messageId = ui.target()?.id; if (!messageId) { ui.notify('Pick or follow a native message first.', true); return; } void ui.run('timelineMessage', { messageId }, 'Message added to Summary+.'); });
@@ -64,4 +83,167 @@ export function renderTimeline(body: HTMLElement, ui: StoryUI, shown: number, mo
 }
 
 export const STORY_CSS = `
-.merge-drawer{margin:22px 0;border:2px solid var(--ice);padding:12px;background:#1c1e23}.merge-drawer>summary{font:900 21px var(--display);cursor:pointer}.merge-drawer small{display:block;font:9px var(--mono);color:var(--red)}.swipe-choices{display:grid;gap:14px;max-height:420px;overflow:auto;margin:14px 0;scrollbar-width:thin}.swipe-choice{display:block;border:1px solid #686c74;background:#23262c;padding:12px}.swipe-choice:has(input:checked){border-color:var(--red);box-shadow:3px 3px 0 var(--red)}.swipe-choice input{width:22px;height:22px;min-height:22px;border-radius:5px;vertical-align:middle;margin-right:5px}.swipe-choice input:before{display:none}.swipe-choice input:checked:after{content:"✓";display:block;color:var(--ink);text-align:center;font-size:16px}.swipe-choice>span{font:700 12px var(--mono);color:var(--ice)}.swipe-choice pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.65 system-ui;margin-bottom:0}.merge-history{display:grid;gap:9px;margin:20px 0}.story-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.story-fields>*{min-width:0}.story-fields input,.story-fields select{width:100%}.timeline-switches{border-left:3px solid var(--ice);padding-left:12px}.memory-timeline{position:relative;margin:25px 0 28px;padding-left:22px}.memory-timeline:before{content:'';position:absolute;left:5px;top:0;bottom:0;width:2px;background:linear-gradient(var(--ice),#686c74 80%,transparent)}.memory-node{position:relative;margin:0 0 24px;animation:memory-in .25s ease-out}.memory-node:before{content:'';position:absolute;left:-21px;top:14px;width:10px;height:10px;transform:rotate(45deg);background:var(--ice);box-shadow:0 0 12px #eceef030}.memory-date{display:flex;gap:8px;flex-wrap:wrap;font:700 10px var(--mono);letter-spacing:.04em;color:var(--ice);margin-bottom:7px}.memory-date time{color:#b9bdc5}.memory-node>details{padding:12px;background:#23262c;border:1px solid #686c74;box-shadow:3px 4px 0 #111317}.memory-node>details>summary{cursor:pointer;list-style:none}.memory-summary{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line;font:14px/1.55 system-ui}.memory-meta{display:block;margin-top:7px;font:9px/1.5 var(--mono);color:#b9bdc5}.memory-node.stale:before{background:var(--red)}.memory-node.stale .memory-meta{color:#eceef0}.memory-node .row{gap:8px}.memory-node button{font-size:12px}.future-section{border-top:2px dashed var(--red);padding-top:20px}.future-section h3{font:900 32px var(--display);margin:6px 0 15px}.new-spoiler{background:#23262c;border:1px solid #686c74;padding:13px;margin:18px 0}.future-beat{border-left:3px solid #b9bdc5;padding:12px;background:#23262c;margin:16px 0}.future-beat.ready{border-color:var(--red)}.future-beat.fulfilled{opacity:.65}.future-beat>summary{cursor:pointer;font-size:13px}.future-beat .badge{font-size:9px}.future-beat p{font-size:12px;color:#b9bdc5}.name-history{margin-top:16px;display:grid;gap:8px}@keyframes memory-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.memory-node{animation:none}}`;
+.merge-drawer {
+  margin: 16px 0 12px;
+  border: 1px solid rgba(182, 216, 234, 0.25);
+  border-radius: 10px;
+  padding: 11px 12px;
+  background: rgba(182, 216, 234, 0.03);
+}
+.merge-drawer > summary {
+  font: 700 13px/1.2 var(--mono);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ice);
+  cursor: pointer;
+}
+.merge-drawer p { margin: 8px 0 10px; font-size: 12px; }
+.swipe-choices {
+  display: grid;
+  gap: 10px;
+  max-height: 360px;
+  overflow: auto;
+  margin: 12px 0;
+  scrollbar-width: thin;
+}
+.swipe-choice {
+  display: block;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.025);
+  padding: 10px 11px;
+  cursor: pointer;
+}
+.swipe-choice:has(input:checked) {
+  border-color: var(--coral);
+  background: rgba(255, 88, 102, 0.08);
+}
+.swipe-choice input {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  border-radius: 4px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.swipe-choice input:before { display: none; }
+.swipe-choice input:checked:after {
+  content: "✓";
+  display: block;
+  color: var(--coral-bright);
+  text-align: center;
+  font-size: 13px;
+  line-height: 16px;
+}
+.swipe-choice > span { font: 700 11px var(--mono); color: var(--ice); }
+.swipe-choice pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 12.5px/1.58 system-ui, -apple-system, sans-serif;
+  margin: 8px 0 0;
+  color: var(--paper);
+}
+.merge-history { display: grid; gap: 7px; margin: 16px 0; }
+
+.story-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.story-fields > * { min-width: 0; }
+.story-fields input, .story-fields select { width: 100%; }
+
+/* Canon timeline — ice-silver hairline spine */
+.memory-timeline { position: relative; margin: 18px 0 22px; padding-left: 20px; }
+.memory-timeline:before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  bottom: 2px;
+  width: 1px;
+  background: linear-gradient(var(--ice), rgba(182, 216, 234, 0.25) 85%, transparent);
+}
+.memory-node { position: relative; margin: 0 0 14px; animation: memory-in .22s ease-out; }
+.memory-node:before {
+  content: '';
+  position: absolute;
+  left: -19px;
+  top: 13px;
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  background: var(--ice);
+  box-shadow: 0 0 10px rgba(182, 216, 234, 0.55);
+}
+.memory-date {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  font: 600 9.5px var(--mono);
+  letter-spacing: .05em;
+  color: var(--ice);
+  margin-bottom: 5px;
+}
+.memory-date time { color: var(--muted); }
+.memory-node > details {
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 9px;
+}
+.memory-node > details>summary { cursor: pointer; list-style: none; }
+.memory-node > details>summary::-webkit-details-marker { display: none; }
+.memory-summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+  font: 13px/1.5 system-ui, -apple-system, sans-serif;
+  color: var(--paper);
+}
+.memory-meta { display: block; margin-top: 5px; font: 500 9.5px/1.4 var(--mono); color: var(--muted); }
+.memory-node.stale:before { background: var(--coral); box-shadow: 0 0 10px rgba(255, 88, 102, 0.7); }
+.memory-node.stale > details { border-color: rgba(255, 88, 102, 0.35); }
+.memory-node.stale .memory-meta { color: var(--coral-bright); }
+.memory-node .row { gap: 6px; margin-top: 10px; }
+.memory-node button { min-height: 30px; padding: 4px 9px; font-size: 11.5px; }
+
+/* Future intention — coral dashed horizon */
+.future-section {
+  border-top: 1px dashed rgba(255, 88, 102, 0.45);
+  padding-top: 16px;
+  margin-top: 8px;
+}
+.future-section h3 {
+  font: 900 22px/1.1 var(--display);
+  letter-spacing: .5px;
+  color: #fff;
+  text-transform: none;
+}
+.new-spoiler { margin: 12px 0 14px; }
+.future-beat {
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-left: 2px solid var(--muted);
+  border-radius: 9px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.025);
+  margin: 10px 0;
+}
+.future-beat.ready {
+  border-left-color: var(--coral);
+  border-color: rgba(255, 88, 102, 0.36);
+  background: rgba(255, 88, 102, 0.05);
+}
+.future-beat.ready .badge { background: rgba(255, 88, 102, 0.22); color: var(--coral-bright); }
+.future-beat.fulfilled { opacity: .6; }
+.future-beat > summary { cursor: pointer; font-size: 12.5px; font-weight: 500; }
+.future-beat .badge { font-size: 9px; margin-right: 4px; }
+.future-beat p { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+.name-history { margin-top: 14px; display: grid; gap: 7px; }
+
+@keyframes memory-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .memory-node { animation: none; }
+}
+`;

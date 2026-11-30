@@ -14,10 +14,133 @@ state.turns = [
   { role: 'user', at: Date.UTC(2026, 9, 24), content: 'What did we establish about the lighthouse?' },
   { role: 'assistant', at: Date.UTC(2026, 9, 24), content: 'Three things: the light turns inland at midnight, Elias has the only key, and somebody keeps replacing the broken glass.\n\nThat last bit? Suspicious as hell. Want me to put it in the notebook?' },
 ];
-state.pages = ['forum', 'thread', 'wiki'].map((format, i) => ({ id: `page-${i}`, format: format as 'forum' | 'thread' | 'wiki', title: ['AITA for keeping the lighthouse key?', 'The Elias defense squad is in shambles', 'Blackwater lighthouse'][i], createdAt: Date.UTC(2026, 9, 24), throughMessage: ['m1', 'm3', 'm5'][i], votes: [], comments: [], posts: [
-  { id: `post-${i}-1`, author: ['u/definitely_not_elias', '@unreliable_narrator', 'The Midnight Archives'][i], title: ['I was keeping them safe. Mostly.', 'Your fave is a walking red flag.', 'The light that looks back'][i], body: 'He says the locked door is for our protection. He also has the only key. I am connecting some extremely inconvenient dots here.' },
-  { id: `post-${i}-2`, author: 'moth_to_a_bad_idea', title: 'Okay, but hear me out.', body: 'The fog has better communication skills than this man. Still rooting for him, unfortunately.' },
-] }));
+state.pages = [
+  {
+    id: 'page-0',
+    format: 'forum',
+    community: 'r/AmITheAsshole',
+    subtitle: 'AITA for refusing to hand over the only lighthouse key during a storm?',
+    tags: ['AITA', 'Lighthouse Drama', 'NTA / ESH'],
+    infobox: [{ label: 'Members', value: '84.3k' }, { label: 'Online', value: '2.1k' }, { label: 'Verdict', value: 'ESH' }],
+    title: 'AITA for keeping the lighthouse key locked in my coat?',
+    createdAt: Date.UTC(2026, 9, 24),
+    throughMessage: 'm1',
+    votes: [],
+    comments: [],
+    posts: [
+      {
+        id: 'post-0-1',
+        author: 'definitely_not_elias',
+        flair: 'OP · Moral Grey',
+        score: 1420,
+        timestamp: '3h ago',
+        title: 'I was keeping them safe. Mostly.',
+        body: 'They stood at the bottom of the stairs demanding the key after the beam started turning inland by itself. Something was literally scraping the floorboards overhead. I locked it for their protection, not because I am hiding what is up there.',
+        replies: [
+          { id: 'rep-0-1', author: 'lantern_watcher', flair: 'Top 1% Commenter', score: 618, timestamp: '2h ago', body: 'YTA for lying that the light was broken while holding the key in a death grip. Nobody buys "for your own safety" when there are three knocks coming from inside.' },
+          { id: 'rep-0-2', author: 'foghorn_enjoyer', flair: 'ESH', score: 245, timestamp: '1h ago', body: 'ESH. Elias is shady as hell, but why did the traveler ignore the literal scraping upstairs and still reach for the doorknob?' },
+        ],
+      },
+      {
+        id: 'post-0-2',
+        author: 'moth_to_a_bad_idea',
+        flair: 'Hot Take',
+        score: 389,
+        timestamp: '48m ago',
+        title: 'Okay, hear me out about the broken glass.',
+        body: 'Notice nobody answered who keeps replacing the panes? Both of them are standing in a haunted OSHA violation arguing over a brass key.',
+        replies: [
+          { id: 'rep-0-3', author: 'salt_and_rust', score: 92, timestamp: '25m ago', body: 'Calling it now: whoever is behind that locked door is the one fixing the glass.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'page-1',
+    format: 'thread',
+    community: '#BlackwaterWatch',
+    subtitle: 'Live reaction thread after the stairwell confrontation',
+    tags: ['#KeyGate', '#EliasDefenseSquad', '#OpenTheDoor'],
+    title: 'The Elias defense squad is in shambles tonight',
+    createdAt: Date.UTC(2026, 9, 24),
+    throughMessage: 'm3',
+    votes: [],
+    comments: [],
+    posts: [
+      {
+        id: 'post-1-1',
+        author: 'Unreliable Narrator',
+        handle: '@unreliable_narrator',
+        flair: 'Liveblog',
+        score: 2840,
+        timestamp: '19m',
+        title: 'Wait—did the beam turn inland AGAIN?!',
+        body: 'He says the locked door is for protection. He also has the only key, refuses to explain the scraping upstairs, and just told them "let me answer" when three knocks came from the other side. I am connecting extremely inconvenient dots.',
+        replies: [
+          { id: 'rep-1-1', author: 'Moth', handle: '@moth_to_a_bad_idea', flair: 'Quote', score: 412, timestamp: '12m', body: 'The fog has better communication skills than this man. Still rooting for him, unfortunately.' },
+          { id: 'rep-1-2', author: 'Key Truther', handle: '@brass_and_brine', score: 174, timestamp: '6m', body: 'Nobody steps *in front* of a haunted door like that unless they know exactly who is knocking.' },
+        ],
+      },
+      {
+        id: 'post-1-2',
+        author: 'Lighthouse Apologist',
+        handle: '@elias_did_nothing',
+        flair: 'Shipper',
+        score: 915,
+        timestamp: '8m',
+        title: '',
+        body: 'If holding a key menacingly while whispering "not tonight" is a crime then lock me up too tbh.',
+        replies: [
+          { id: 'rep-1-3', author: 'KazzAlt', handle: '@not_a_parasite', score: 88, timestamp: '2m', body: 'down catastrophic over a man guarding a haunted stairwell.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'page-2',
+    format: 'wiki',
+    community: 'Blackwater Wiki',
+    subtitle: 'This article documents active roleplay events. Details regarding the keeper and the upper door remain disputed.',
+    tags: ['Locations', 'Blackwater', 'Mysteries', 'Disputed Canon'],
+    infobox: [
+      { label: 'Location', value: 'Blackwater Point' },
+      { label: 'Keyholder', value: 'Elias' },
+      { label: 'Anomalies', value: 'Inland beam; self-repaired panes' },
+      { label: 'Upper Door', value: 'Locked (three knocks recorded)' },
+    ],
+    title: 'Blackwater Lighthouse',
+    createdAt: Date.UTC(2026, 9, 24),
+    throughMessage: 'm5',
+    votes: [],
+    comments: [],
+    posts: [
+      {
+        id: 'post-2-1',
+        author: 'The Midnight Archives',
+        flair: '[citation needed]',
+        score: 42,
+        timestamp: 'Rev. 48',
+        title: 'The Light That Looks Back',
+        body: 'Despite Elias claiming the mechanism is broken, the lighthouse beam repeatedly turns inland after midnight. Broken glass panes along the upper gallery are consistently replaced by an unidentified party.',
+        replies: [
+          { id: 'rep-2-1', author: 'Archivist_K', flair: 'Talk', timestamp: '1h ago', body: 'Reverted unsupported claim that the keeper replaces the glass himself. Source logs only confirm Elias holds the stair key.' },
+        ],
+      },
+      {
+        id: 'post-2-2',
+        author: 'Stairwell_Watcher',
+        flair: 'Disputed',
+        score: 29,
+        timestamp: 'Rev. 49',
+        title: 'The Upper Door Incident',
+        body: 'During the confrontation on Day 01 at 23:44–23:47, rhythmic scraping ceased immediately prior to three deliberate knocks from inside the locked room. Elias interposed himself before the threshold.',
+        replies: [
+          { id: 'rep-2-2', author: 'TravelerNote', flair: 'Talk', timestamp: '22m ago', body: 'Should we split "The Three Knocks" into its own stub once we find out who is behind the door?' },
+        ],
+      },
+    ],
+  },
+];
 state.conversation.title = 'The lighthouse clues';
 state.summaries = [{ id: 'summary', text: 'The light turns inland at midnight. Elias keeps the only key. The broken panes are repaired by an unknown visitor.', messages: 24, throughMessage: 'm1', createdAt: Date.UTC(2026, 9, 24) }];
 const script = String.raw`
@@ -56,6 +179,21 @@ function view(){for(const e of state.story.timeline){const m=messages.find(m=>m.
 function reply(req,result){queueMicrotask(() => backendListener({...req,ok:true,result}));}
 let frontendReady=false;const startupReplies=[];
 function deliverBackend(payload){if(frontendReady)backendListener(payload);else startupReplies.push(payload)}
+let twitchWaveIdx = 0;
+const TWITCH_WAVES = [
+  [
+    { author: 'lighthouse_truther', badge: 'MOD', color: '#00f593', text: 'HE SAID THE LIGHT WAS BROKEN AND IT LITERALLY JUST TURNED INLAND modCheck' },
+    { author: 'elias_apologist', badge: 'SUB', color: '#9147ff', text: 'he is just protecting them!! let my shady lighthouse man live PogChamp' },
+    { author: 'KazzWare', badge: 'KAZZ', color: '#ff5866', text: 'bestie three knocks from inside a locked room is NEVER a good sign KEKW' },
+    { author: 'moth_enjoyer', color: '#58e6d9', text: 'DO NOT OPEN THAT DOOR NotLikeThis' },
+  ],
+  [
+    { author: 'brasskey_stan', badge: 'VIP', color: '#ff69b4', text: 'the tension on those stairs tho 👀👀 CatJam' },
+    { author: 'chat_backseater', color: '#ffaa00', text: 'grab the key and sprint down the lighthouse rn monkaS' },
+    { author: 'salt_and_fog', color: '#1d9bf0', text: 'who keeps replacing the broken glass??? OMEGALUL' },
+    { author: 'lurk_goblin', badge: 'SUB', color: '#bf94ff', text: 'if Elias says "let me answer" one more time im screaming ICANT' },
+  ],
+];
 const ctx = {
   frontendSessionId:'preview-document',
   deferReady(){},ready(){frontendReady=true;for(const payload of startupReplies.splice(0))backendListener(payload)},
@@ -65,7 +203,23 @@ const ctx = {
   async sendToBackend(req){
     if(req.action==='identity')return queueMicrotask(()=>deliverBackend({...req,client:'00000000-0000-4000-8000-000000000001'}));
     if(req.action==='cancel')chatGeneration++;
-    if(['cancelCommentary','cancel','heartbeat'].includes(req.action)) return reply(req,null);
+    if(['cancelCommentary','cancelTwitch','cancel','heartbeat'].includes(req.action)) return reply(req,null);
+    if(req.action === 'twitchTick'){
+      if(!state.settings.twitchEnabled) return reply(req,null);
+      await new Promise(r=>setTimeout(r,260));
+      const base = TWITCH_WAVES[twitchWaveIdx++ % TWITCH_WAVES.length];
+      const now = Date.now();
+      const added = base.map((m,i)=>({...m, id:'tw-'+now+'-'+i, at:now+i}));
+      state.twitchViewers = 1280 + (twitchWaveIdx * 47) % 320;
+      state.twitchMessages = [...state.twitchMessages.slice(-76), ...added];
+      return reply(req,{viewers:state.twitchViewers, messages:added});
+    }
+    if(req.action === 'twitchSay'){
+      const msg = {id:'tw-you-'+Date.now(), author:'You', badge:'LIVE', color:'#ff5866', text:String(req.data.text||'').slice(0,280), at:Date.now(), own:true};
+      state.twitchMessages = [...state.twitchMessages.slice(-79), msg];
+      return reply(req,{viewers:state.twitchViewers, messages:[msg]});
+    }
+    if(req.action === 'twitchClear'){ state.twitchMessages = []; }
     if(req.action === 'commentary'){const key=JSON.stringify(req.data);if(!state.settings.commentaryEnabled||commentarySeen.has(key))return reply(req,null);commentarySeen.add(key);state.commentaryCount++;if(state.commentaryCount<state.settings.commentaryInterval)return reply(req,null);state.commentaryCount=0;return reply(req,"Sure. Knock back. What's the worst that could fucking happen?")}
     if(req.action === 'resetChat'){state.turns=[];state.conversation.title='New conversation'}
     if(req.action === 'newConversation'){if(state.turns.length)state.conversations.push({...state.conversation,turns:structuredClone(state.turns)});state.turns=[];state.conversation={id:String(Date.now()),title:'New conversation',createdAt:Date.now(),updatedAt:Date.now()}}
@@ -129,6 +283,6 @@ window.addEventListener('pagehide',teardown,{once:true});
 const body = script.replace('LIMIT_REPLY', limitReply.toString()).replace('FRONTEND_URL', JSON.stringify(frontend)).replace('INITIAL_STATE', JSON.stringify(state));
 await mkdir(dirname(destination), { recursive: true });
 await Bun.write(destination, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KazzWare / Floating companion preview</title><style>
-*{box-sizing:border-box}body{margin:0;background:#24292e;background-image:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px);background-size:32px 32px;color:#d7e0e5;font:13px/1.5 system-ui,sans-serif}.preview-tools{max-height:calc(100dvh - 60px);overflow:auto;position:fixed;left:28px;top:30px;width:225px;padding:18px;border:1px solid #71818a;background:#13191e}.preview-tools h1{font-size:22px;margin:0 0 10px}.preview-tools p{color:#afbfc8}.preview-tools button,.preview-tools select{display:block;width:100%;padding:10px;margin-top:10px;color:#eaf2f6;background:#26353f;border:1px solid #657d8b;border-radius:4px}.panel-wrap{position:fixed;right:26px;top:12px;max-height:calc(100dvh - 24px)}.pet-wrap{position:fixed;bottom:20px;left:275px}.panel-wrap.fullscreen{inset:0;max-height:100dvh;z-index:2}.widget-content{width:100%;height:100%;pointer-events:auto}.story-shell{position:fixed;left:280px;top:30px;bottom:25px;right:28px;display:flex;flex-direction:column;background:#101319;border:1px solid #3c444e;border-radius:12px}.story-shell>header{padding:15px 22px;border-bottom:1px solid #343a43;color:#869ca9;font:10px monospace}.story-shell output{display:block;color:#bce9f3;margin-top:4px}#story{overflow:auto;flex:1;min-height:0;padding:24px;scrollbar-width:thin}#story article{margin:0 0 28px;padding:24px;border:1px solid #363f4c;border-left:3px solid #777fa7;border-radius:8px;background:#181d24;max-width:700px}#story h2{font-size:13px;color:#bcbcd6;margin:0 0 18px}#story p{white-space:pre-wrap;font:16px/1.8 Georgia,serif;max-width:560px;color:#c7cbd0}#story button{padding:6px 9px;background:#252c36;color:#b9c6d2;border:1px solid #4b5562;font-size:10px;margin-top:16px}.native-composer{padding:15px 22px;border-top:1px solid #3c444e}.native-composer input{background:#202630;color:#eee;padding:12px;width:100%;border:1px solid #52606c;border-radius:7px}.pet-wrap[hidden],.panel-wrap[hidden]{display:none}@media(max-width:900px){.story-shell{left:16px;right:16px;top:150px}.preview-tools{position:relative;left:16px;top:10px;width:calc(100% - 32px);padding:10px;display:flex;gap:8px;align-items:center}.preview-tools{flex-wrap:wrap}.preview-tools button,.preview-tools select{flex:1;min-width:70px}.preview-tools h1{font-size:14px;white-space:nowrap}.preview-tools p{display:none}.preview-tools button,.preview-tools select{font-size:10px;padding:8px;margin:0}.pet-wrap{left:auto;right:12px}}@media(max-width:600px){.story-shell{inset:110px 6px 8px}.preview-tools{left:12px;top:12px;width:calc(100% - 24px)}.pet-wrap{left:auto;right:20px;bottom:30px;z-index:1}}
+*{box-sizing:border-box}body{margin:0;background:#24292e;background-image:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px);background-size:32px 32px;color:#d7e0e5;font:13px/1.5 system-ui,sans-serif}.preview-tools{max-height:calc(100dvh - 60px);overflow:auto;position:fixed;left:28px;top:30px;width:225px;padding:18px;border:1px solid #71818a;background:#13191e}.preview-tools h1{font-size:22px;margin:0 0 10px}.preview-tools p{color:#afbfc8}.preview-tools button,.preview-tools select{display:block;width:100%;padding:10px;margin-top:10px;color:#eaf2f6;background:#26353f;border:1px solid #657d8b;border-radius:4px}.panel-wrap{position:fixed;right:26px;top:12px;max-height:calc(100dvh - 24px);z-index:2}.pet-wrap{position:fixed;bottom:20px;left:275px;z-index:2;max-width:calc(100vw - 16px)}.panel-wrap.fullscreen{inset:0;max-height:100dvh;z-index:2}.widget-content{width:100%;height:100%;pointer-events:auto}.story-shell{position:fixed;left:280px;top:30px;bottom:25px;right:28px;display:flex;flex-direction:column;background:#101319;border:1px solid #3c444e;border-radius:12px}.story-shell>header{padding:15px 22px;border-bottom:1px solid #343a43;color:#869ca9;font:10px monospace}.story-shell output{display:block;color:#bce9f3;margin-top:4px}#story{overflow:auto;flex:1;min-height:0;padding:24px;scrollbar-width:thin}#story article{margin:0 0 28px;padding:24px;border:1px solid #363f4c;border-left:3px solid #777fa7;border-radius:8px;background:#181d24;max-width:700px}#story h2{font-size:13px;color:#bcbcd6;margin:0 0 18px}#story p{white-space:pre-wrap;font:16px/1.8 Georgia,serif;max-width:560px;color:#c7cbd0}#story button{padding:6px 9px;background:#252c36;color:#b9c6d2;border:1px solid #4b5562;font-size:10px;margin-top:16px}.native-composer{padding:15px 22px;border-top:1px solid #3c444e}.native-composer input{background:#202630;color:#eee;padding:12px;width:100%;border:1px solid #52606c;border-radius:7px}.pet-wrap[hidden],.panel-wrap[hidden]{display:none}@media(max-width:900px){.story-shell{left:16px;right:16px;top:150px}.preview-tools{position:relative;left:16px;top:10px;width:calc(100% - 32px);padding:10px;display:flex;gap:8px;align-items:center}.preview-tools{flex-wrap:wrap}.preview-tools button,.preview-tools select{flex:1;min-width:70px}.preview-tools h1{font-size:14px;white-space:nowrap}.preview-tools p{display:none}.preview-tools button,.preview-tools select{font-size:10px;padding:8px;margin:0}.pet-wrap{left:auto;right:12px}}@media(max-width:600px){.story-shell{inset:110px 6px 8px}.preview-tools{left:12px;top:12px;width:calc(100% - 24px)}.pet-wrap{left:auto;right:20px;bottom:30px;z-index:1}}
 </style></head><body><aside class="preview-tools"><h1>KazzWare 0.7.6</h1><p>Interactive UI preview. Sample story only. Scroll the chat to test Follow view. Highlight native prose for a quick edit. Open fandom pages beneath messages. Drag Kazz or the menu title. Enable Commentary from Home, close Kazz and tap Sample swipe to test the bubble. No AI calls or saved data.</p><button id="reopen">Open KazzWare</button><select id="switch" aria-label="Sample chat"><option value="demo-chat">Blackwater</option><option value="other-chat">The last train</option><option value="">No active chat</option></select><button id="comment-demo">Sample swipe</button><button id="restart">Reset preview</button></aside><section class="story-shell"><header>BLACKWATER / SAMPLE CHAT <output id="native-result" aria-live="polite"></output></header><div id="story" tabindex="0" aria-label="Native chat preview"></div><div class="native-composer"><input placeholder="Native chat input · click-through test" aria-label="Native chat input"></div></section><div id="stage"></div><script type="module">${body.replaceAll('</script', '<\\/script')}</script></body></html>`);
 console.log(`Preview written to ${destination}`);

@@ -14,6 +14,7 @@ export function mascotLayout(widget: SpindleFloatWidgetHandle, button: HTMLEleme
   }
   function sync(resized = false) {
     const preferences = settings();
+    if (preferences?.twitchEnabled) return;
     const style = preferences?.widgetStyle ?? (preferences?.mobilePeek === false ? 'floating' : 'auto');
     const next = style === 'peeking' || (style === 'auto' && window.innerWidth <= 600);
     const changed = next !== peeking;

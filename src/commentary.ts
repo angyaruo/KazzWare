@@ -16,7 +16,7 @@ export function commentary(ctx: SpindleFrontendContext, anchor: HTMLElement, opt
   Object.assign(portal.style, { position: 'fixed', zIndex: '2147482900', width: 'min(280px, calc(100vw - 16px))', pointerEvents: 'auto' });
   document.body.append(portal);
   const root = portal.attachShadow({ mode: 'open' });
-  root.innerHTML = `<style>:host{font:600 14px/1.45 system-ui;color:#17191d}*{box-sizing:border-box}.speech{position:relative;padding:12px 35px 12px 14px;background:#eceef0;border:2px solid #17191d;box-shadow:0 6px 20px #0006;border-radius:14px;overflow-wrap:anywhere}.speech:after{content:'';position:absolute;bottom:-10px;left:var(--tail,24px);width:16px;height:16px;background:#eceef0;border-right:2px solid #17191d;border-bottom:2px solid #17191d;transform:rotate(45deg)}:host([data-below]) .speech:after{bottom:auto;top:-10px;transform:rotate(225deg)}small{display:block;font:800 10px ui-monospace,monospace;color:#4c5159;margin-bottom:5px}button{position:absolute;right:0;top:0;width:32px;height:36px;border:0;background:none;color:#17191d;font-size:22px;border-radius:50%;cursor:pointer}button:focus-visible{outline:2px solid #4c5159;outline-offset:-4px}</style><div class="speech"><small>KAZZ</small><span role="status" aria-live="polite"></span><button aria-label="Dismiss Kazz commentary">×</button></div>`;
+  root.innerHTML = `<style>:host{font:500 13.5px/1.48 system-ui,-apple-system,sans-serif;color:#eef2f7}*{box-sizing:border-box}.speech{position:relative;padding:11px 34px 11px 13px;background:linear-gradient(150deg,rgba(16,18,25,.90),rgba(8,10,14,.94));border:1px solid rgba(255,88,102,.42);border-left:3px solid #ff5866;box-shadow:0 12px 30px rgba(0,0,0,.55),0 0 18px rgba(255,88,102,.12);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:11px;overflow-wrap:anywhere}.speech:after{content:'';position:absolute;bottom:-7px;left:var(--tail,24px);width:12px;height:12px;background:rgba(10,12,17,.94);border-right:1px solid rgba(255,88,102,.42);border-bottom:1px solid rgba(255,88,102,.42);transform:rotate(45deg)}:host([data-below]) .speech:after{bottom:auto;top:-7px;transform:rotate(225deg)}small{display:block;font:700 9.5px ui-monospace,Consolas,monospace;letter-spacing:.09em;color:#ff7c87;margin-bottom:4px}button{position:absolute;right:2px;top:2px;width:28px;height:30px;border:0;background:none;color:#939ead;font-size:19px;border-radius:7px;cursor:pointer}button:hover{color:#fff;background:rgba(255,88,102,.16)}button:focus-visible{outline:2px solid #ff5866;outline-offset:-2px}</style><div class="speech"><small>KAZZ</small><span role="status" aria-live="polite"></span><button aria-label="Dismiss Kazz commentary">×</button></div>`;
   const text = root.querySelector('span')!;
   let epoch = 0, timer: ReturnType<typeof setTimeout> | undefined, expiry: ReturnType<typeof setTimeout> | undefined, animation = 0, destroyed = false;
   let line = '', muted = false, displayedAt = 0, duration = DEFAULTS.commentaryDuration;
@@ -27,7 +27,7 @@ export function commentary(ctx: SpindleFrontendContext, anchor: HTMLElement, opt
   function preferences() {
     const settings = options.settings() || DEFAULTS;
     portal.style.width = `min(${settings.commentaryWidth}px, calc(100vw - 16px))`;
-    portal.style.fontSize = settings.commentaryWidth >= 340 ? '16px' : '14px';
+    portal.style.fontSize = settings.commentaryWidth >= 340 ? '15px' : '13.5px';
     if (duration !== settings.commentaryDuration) { duration = settings.commentaryDuration; expire(); }
   }
   function expire() {

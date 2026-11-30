@@ -13,6 +13,7 @@ export function migrate(state: State) {
   migrateConversations(state);
   state.settings = { ...DEFAULTS, ...state.settings, widgetStyle: state.settings.widgetStyle ?? (state.settings.mobilePeek === false ? 'floating' : 'auto') };
   state.commented ??= []; state.commentaryCount ??= 0; state.story = { ...emptyStory(), ...state.story };
+  state.twitchMessages ??= []; state.twitchViewers ??= 1240;
   return state;
 }
 const sourceHash = (message: Message) => fingerprint([message.swipe_id, message.content]);

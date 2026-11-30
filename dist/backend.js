@@ -8,9 +8,9 @@ async function fingerprint(value) {
 
 // src/shared.ts
 var CHANNEL = "kazzware.v1";
-var DEFAULTS = { connectionId: "", maxOutputTokens: 8192, chatMaxWords: 80, slop: ["a shiver ran down", "a testament to", "couldn\u2019t help but", "could not help but", "orbs"], wholeWords: true, galleryEnabled: false, commentaryEnabled: false, commentaryDuration: 14, commentaryWidth: 280, commentaryInterval: 1, mobilePeek: true, widgetStyle: "auto", interval: 5, format: "random", contextMessages: 30, mascotSize: 110, autoName: false, nameInterval: 20, timelineAuto: false, timelineInject: false, spoilersEnabled: false };
+var DEFAULTS = { connectionId: "", maxOutputTokens: 8192, chatMaxWords: 80, slop: ["a shiver ran down", "a testament to", "couldn\u2019t help but", "could not help but", "orbs"], wholeWords: true, galleryEnabled: false, commentaryEnabled: false, commentaryDuration: 14, commentaryWidth: 280, commentaryInterval: 1, twitchEnabled: false, twitchInterval: 15, twitchTriggerOnMessage: true, twitchWidth: 300, twitchHeight: 360, twitchMood: "chaotic", mobilePeek: true, widgetStyle: "auto", interval: 5, format: "random", contextMessages: 30, mascotSize: 110, autoName: false, nameInterval: 20, timelineAuto: false, timelineInject: false, spoilersEnabled: false };
 function emptyState() {
-  return { version: 1, story: emptyStory(), settings: { ...DEFAULTS, slop: [...DEFAULTS.slop] }, undo: [], turns: [], conversation: { id: "initial", title: "New conversation", createdAt: Date.now(), updatedAt: Date.now() }, conversations: [], summaries: [], pages: [], counted: [], commented: [], commentaryCount: 0, count: 0, lorebooks: [] };
+  return { version: 1, story: emptyStory(), settings: { ...DEFAULTS, slop: [...DEFAULTS.slop] }, undo: [], turns: [], conversation: { id: "initial", title: "New conversation", createdAt: Date.now(), updatedAt: Date.now() }, conversations: [], summaries: [], pages: [], counted: [], commented: [], commentaryCount: 0, count: 0, lorebooks: [], twitchMessages: [], twitchViewers: 1240 };
 }
 function string(value, name, max = 8000) {
   if (typeof value !== "string" || !value.trim() || value.length > max)
@@ -33,14 +33,16 @@ function settings(value) {
     throw new Error("Invalid connection or phrase list (maximum 300 phrases).");
   if (typeof v.wholeWords !== "boolean" || typeof v.galleryEnabled !== "boolean" || v.commentaryEnabled !== undefined && typeof v.commentaryEnabled !== "boolean")
     throw new Error("Invalid toggle.");
-  for (const key of ["autoName", "timelineAuto", "timelineInject", "spoilersEnabled", "mobilePeek"])
+  for (const key of ["autoName", "timelineAuto", "timelineInject", "spoilersEnabled", "mobilePeek", "twitchEnabled", "twitchTriggerOnMessage"])
     if (v[key] !== undefined && typeof v[key] !== "boolean")
       throw new Error("Invalid toggle.");
   if (v.widgetStyle !== undefined && !["auto", "peeking", "floating"].includes(String(v.widgetStyle)))
     throw new Error("Unknown widget style.");
+  if (v.twitchMood !== undefined && !["chaotic", "shippers", "backseat", "chill"].includes(String(v.twitchMood)))
+    throw new Error("Unknown Twitch mood.");
   if (!["random", "forum", "thread", "wiki"].includes(String(v.format)))
     throw new Error("Unknown gallery format.");
-  return { connectionId: v.connectionId, maxOutputTokens: integer(v.maxOutputTokens ?? 8192, 256, 32768), chatMaxWords: integer(v.chatMaxWords ?? 80, 0, 2000), slop: [...new Set(v.slop.map((x) => string(x, "Phrase", 200).trim()))], wholeWords: v.wholeWords, galleryEnabled: v.galleryEnabled, commentaryEnabled: v.commentaryEnabled === true, commentaryDuration: v.commentaryDuration === 0 ? 0 : integer(v.commentaryDuration ?? 14, 3, 120), commentaryWidth: integer(v.commentaryWidth ?? 280, 200, 400), commentaryInterval: integer(v.commentaryInterval ?? 1, 1, 50), mobilePeek: v.mobilePeek !== false, widgetStyle: v.widgetStyle ?? (v.mobilePeek === false ? "floating" : "auto"), interval: integer(v.interval, 1, 100), format: v.format, contextMessages: integer(v.contextMessages, 5, 100), mascotSize: integer(v.mascotSize, 70, 180), autoName: v.autoName === true, nameInterval: integer(v.nameInterval ?? 20, 10, 50), timelineAuto: v.timelineAuto === true, timelineInject: v.timelineInject === true, spoilersEnabled: v.spoilersEnabled === true };
+  return { connectionId: v.connectionId, maxOutputTokens: integer(v.maxOutputTokens ?? 8192, 256, 32768), chatMaxWords: integer(v.chatMaxWords ?? 80, 0, 2000), slop: [...new Set(v.slop.map((x) => string(x, "Phrase", 200).trim()))], wholeWords: v.wholeWords, galleryEnabled: v.galleryEnabled, commentaryEnabled: v.commentaryEnabled === true, commentaryDuration: v.commentaryDuration === 0 ? 0 : integer(v.commentaryDuration ?? 14, 3, 120), commentaryWidth: integer(v.commentaryWidth ?? 280, 200, 400), commentaryInterval: integer(v.commentaryInterval ?? 1, 1, 50), twitchEnabled: v.twitchEnabled === true, twitchInterval: integer(v.twitchInterval ?? 15, 5, 300), twitchTriggerOnMessage: v.twitchTriggerOnMessage !== false, twitchWidth: integer(v.twitchWidth ?? 300, 240, 480), twitchHeight: integer(v.twitchHeight ?? 360, 220, 580), twitchMood: v.twitchMood ?? "chaotic", mobilePeek: v.mobilePeek !== false, widgetStyle: v.widgetStyle ?? (v.mobilePeek === false ? "floating" : "auto"), interval: integer(v.interval, 1, 100), format: v.format, contextMessages: integer(v.contextMessages, 5, 100), mascotSize: integer(v.mascotSize, 70, 180), autoName: v.autoName === true, nameInterval: integer(v.nameInterval ?? 20, 10, 50), timelineAuto: v.timelineAuto === true, timelineInject: v.timelineInject === true, spoilersEnabled: v.spoilersEnabled === true };
 }
 function parseJSON(text) {
   const cleaned = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
@@ -206,6 +208,8 @@ function migrate(state) {
   state.commented ??= [];
   state.commentaryCount ??= 0;
   state.story = { ...emptyStory(), ...state.story };
+  state.twitchMessages ??= [];
+  state.twitchViewers ??= 1240;
   return state;
 }
 var sourceHash = (message) => fingerprint([message.swipe_id, message.content]);
@@ -553,7 +557,7 @@ class KazzService {
     if (req.action === "bind") {
       if (binding)
         this.cancel(binding);
-      binding = { chatId: req.chatId, token: req.binding, session, controllers: new Set, commentaryControllers: new Set, touched: Date.now() };
+      binding = { chatId: req.chatId, token: req.binding, session, controllers: new Set, commentaryControllers: new Set, twitchControllers: new Set, touched: Date.now() };
       this.bindings.set(clientKey, binding);
       for (const [key, item] of this.bindings)
         if (Date.now() - item.touched > 120000 && !item.controllers.size)
@@ -574,6 +578,12 @@ class KazzService {
       this.send(req, user, session, { ok: true, result: null });
       return;
     }
+    if (req.action === "cancelTwitch") {
+      for (const c of binding.twitchControllers)
+        c.abort();
+      this.send(req, user, session, { ok: true, result: null });
+      return;
+    }
     if (req.action === "heartbeat") {
       this.send(req, user, session, { ok: true, result: null });
       return;
@@ -590,6 +600,8 @@ class KazzService {
       captured.controllers.add(controller);
       if (req.action === "commentary")
         captured.commentaryControllers.add(controller);
+      if (req.action === "twitchTick")
+        captured.twitchControllers.add(controller);
       const queueKey = this.key(user, req.chatId);
       const previous = this.queues.get(queueKey) || Promise.resolve();
       promise = previous.catch(() => {}).then(async () => {
@@ -612,6 +624,7 @@ class KazzService {
           clearTimeout(timer);
           captured.controllers.delete(controller);
           captured.commentaryControllers.delete(controller);
+          captured.twitchControllers.delete(controller);
         }
       });
       this.queues.set(queueKey, promise);
@@ -649,9 +662,10 @@ class KazzService {
       story: await storyView(job.state, messages),
       conversations: job.state.conversations.map(({ turns, ...info }) => conversationInfo(info, turns)),
       undo: job.state.undo.map(({ before, after, ...metadata }) => metadata),
-      pages: job.state.pages.map(({ posts, votes, comments, ...metadata }) => metadata),
+      pages: job.state.pages.map(({ posts, votes, comments, infobox, subtitle, tags, ...metadata }) => metadata),
       turns: job.state.turns.slice(-50).map((t) => ({ ...t, content: excerpt(t.content, 4000) })),
-      summaries: job.state.summaries.map((s) => ({ ...s, text: excerpt(s.text, 12000) }))
+      summaries: job.state.summaries.map((s) => ({ ...s, text: excerpt(s.text, 12000) })),
+      twitchMessages: job.state.twitchMessages.slice(-35)
     };
     return { state, chatName: chat?.name || "Current chat", messages: messages.slice(-100).map((m) => ({ ...m, content: m.content.slice(0, 500) })), totalMessages: messages.length, connections: connections.map(({ id, name, model, provider }) => ({ id, name, model, provider })) };
   }
@@ -813,6 +827,27 @@ ${instruction}` }, { role: "user", content: JSON.stringify(data) }];
         return this.view(job);
       case "commentary":
         return this.commentary(job, data);
+      case "twitchTick":
+        return this.twitchTick(job, data);
+      case "twitchSay": {
+        const message = {
+          id: await hostUUID(this.api),
+          author: "You",
+          badge: "LIVE",
+          color: "#ff5866",
+          text: string(data.text, "Stream chat message", 280).trim(),
+          at: Date.now(),
+          own: true
+        };
+        job.state.twitchMessages = [...job.state.twitchMessages.slice(-79), message];
+        await this.save(job);
+        return { viewers: job.state.twitchViewers, messages: [message] };
+      }
+      case "twitchClear": {
+        job.state.twitchMessages = [];
+        await this.save(job);
+        return this.view(job);
+      }
       case "page":
         return job.state.pages.find((p) => p.id === data.pageId) || null;
       case "summaryContent":
@@ -909,6 +944,50 @@ ${instruction}` }, { role: "user", content: JSON.stringify(data) }];
     if (characters.length > 160)
       line = characters.slice(0, 159).join("") + "\u2026";
     return line || null;
+  }
+  async twitchTick(job, data) {
+    if (!job.state.settings.twitchEnabled)
+      return null;
+    const context = await this.context(job);
+    const moodGuide = {
+      chaotic: 'Fast-paced unhinged Twitch chatters: jokes, panic, shipping, emotes (KEKW, PogChamp, monkaS, OMEGALUL, CatJam, NotLikeThis, ICANT, modCheck), and an occasional Kazz cameo (badge "KAZZ").',
+      shippers: "Feral shippers screaming over every glance, tension, and subtext; delusional theories, heart reactions, PogChamp, Sadge, CatJam.",
+      backseat: "Overconfident backseating chatters yelling advice at the characters, calling out red flags, PepeHands, NotLikeThis, modCheck.",
+      chill: "Cozy late-night viewers vibing with the story, comfy reactions, thoughtful hype, LUL, Clap, PogChamp."
+    };
+    const recentStream = job.state.twitchMessages.slice(-12).map((m) => `${m.author}${m.own ? " [BROADCASTER]" : ""}: ${m.text}`);
+    const reason = typeof data.reason === "string" ? data.reason : "periodic";
+    const raw = await this.model(job, `Generate a live Twitch stream chat reaction wave (4-7 short realistic viewer chat lines) reacting in real time to this roleplay scene. Mood: ${moodGuide[job.state.settings.twitchMood] || moodGuide.chaotic}. Trigger: ${reason}. React to the latest roleplay beat (and recent stream chatters/broadcaster if present) without repeating prior lines, advancing the story, or pretending to edit anything. Return JSON {"viewers": 1420, "messages": [{"author":"...","badge":"MOD|VIP|SUB|KAZZ|","color":"#...","text":"..."}]}. Keep each chat message punchy (1-22 words). Plain text only.`, { context, recentStream }, 1024);
+    this.live(job);
+    if (!job.state.settings.twitchEnabled)
+      return null;
+    const parsed = parseJSON(raw);
+    if (!Array.isArray(parsed.messages) || !parsed.messages.length)
+      throw new Error("Twitch chat returned no messages.");
+    const palette = ["#ff5866", "#9147ff", "#00f593", "#1d9bf0", "#ffaa00", "#ff69b4", "#58e6d9", "#f97316"];
+    const badges = new Set(["MOD", "VIP", "SUB", "KAZZ", "BOT", "OG"]);
+    const now = Date.now();
+    const added = [];
+    for (const rawMsg of parsed.messages.slice(0, 8)) {
+      try {
+        const m = object(rawMsg);
+        const author = typeof m.author === "string" ? m.author.trim().replace(/\s+/g, "").slice(0, 32) : "";
+        const text = typeof m.text === "string" ? m.text.trim().slice(0, 280) : "";
+        if (!author || !text)
+          continue;
+        const rawBadge = typeof m.badge === "string" ? m.badge.trim().toUpperCase() : "";
+        const badge = badges.has(rawBadge) ? rawBadge : undefined;
+        const color = typeof m.color === "string" && /^#[0-9a-f]{6}$/i.test(m.color.trim()) ? m.color.trim() : palette[(author.length + added.length) % palette.length];
+        added.push({ id: await hostUUID(this.api), author, ...badge ? { badge } : {}, color, text, at: now + added.length });
+      } catch {}
+    }
+    if (!added.length)
+      throw new Error("Twitch chat returned no valid messages.");
+    const viewers = typeof parsed.viewers === "number" && Number.isFinite(parsed.viewers) ? Math.max(12, Math.min(999999, Math.round(parsed.viewers))) : job.state.twitchViewers;
+    job.state.twitchViewers = viewers;
+    job.state.twitchMessages = [...job.state.twitchMessages.slice(-(80 - added.length)), ...added];
+    await this.save(job);
+    return { viewers, messages: added };
   }
   async edit(job, data) {
     const id = string(data.messageId, "Message ID", 200);
@@ -1034,13 +1113,62 @@ ${instruction}` }, { role: "user", content: JSON.stringify(data) }];
     const format = job.state.settings.format === "random" ? formats[Math.floor(Math.random() * formats.length)] : job.state.settings.format;
     const context = await this.context(job, triggerId);
     const throughMessage = triggerId || context.messages.at(-1)?.id || "";
-    const result = parseJSON(await this.model(job, `Write a fictional fandom page about this roleplay. Format: ${format}. Forum: an AITA-style post in a character's voice and commenters arguing. Thread: fake fandom accounts, ships, funny beef, different opinions. Wiki: fan-written article sections and disputed trivia. Stay grounded in the supplied events. Do not progress the roleplay or pretend this is a real external website. Return JSON {"title":"...","posts":[{"author":"...","title":"...","body":"..."}]}, 3\u20138 posts/sections. Body is plain text.`, { context }, 6000));
+    const formatGuide = format === "forum" ? 'Reddit thread: community like "r/AmITheAsshole" or a fitting subreddit, subtitle (subreddit blurb), tags (flairs like "NTA", "Update"), infobox (2-4 community stats like Members, Online, Verdict), and 2-5 detailed posts where each post has realistic replies debating the drama with OP or each other.' : format === "thread" ? 'Social media feed: community/topic header, subtitle (trending context), tags (2-5 hashtags), infobox (2-3 trending metrics), and 3-6 rich posts with display author, @handle, flair (e.g. "Shipper", "Quote", "Liveblog"), score (likes), timestamp, and nested replies/quote-reactions.' : 'Unofficial fandom wiki: community (e.g. "Blackwater Wiki"), subtitle (editorial/dispute notice), tags (2-5 wiki Categories), infobox (3-6 key-value character/location/event facts), and 3-6 detailed encyclopedia sections (posts) with section title, editor author, flair (e.g. "Canon", "[citation needed]", "Disputed"), encyclopedic body, and Talk-page replies.';
+    const result = parseJSON(await this.model(job, `Write a richly detailed fictional fandom page reacting to this roleplay. Format: ${format}. ${formatGuide} Stay grounded in the supplied events; do not progress the roleplay or pretend this is a real external website. Return JSON {"title":"...","community":"...","subtitle":"...","tags":["..."],"infobox":[{"label":"...","value":"..."}],"posts":[{"author":"...","handle":"...","flair":"...","score":120,"timestamp":"2h ago","title":"...","body":"...","replies":[{"author":"...","handle":"...","flair":"...","score":45,"timestamp":"1h ago","body":"..."}]}]}. Use 2-6 posts/sections and 1-4 replies per post where fitting. Plain text only.`, { context }, 6000));
     if (!Array.isArray(result.posts) || result.posts.length < 1 || result.posts.length > 12)
       throw new Error("Invalid fandom page.");
-    const page = { id: await hostUUID(this.api), title: string(result.title, "Page title", 180), format, createdAt: Date.now(), throughMessage, votes: [], comments: [], posts: await Promise.all(result.posts.map(async (raw) => {
+    const optStr = (v, max) => typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined;
+    const optScore = (v) => typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(999999, Math.round(v))) : undefined;
+    const tags = Array.isArray(result.tags) ? result.tags.map((x) => optStr(x, 60)).filter((x) => !!x).slice(0, 6) : undefined;
+    const infobox = Array.isArray(result.infobox) ? result.infobox.map((raw) => {
+      try {
+        const v = object(raw);
+        const label = optStr(v.label, 60), value = optStr(v.value, 160);
+        return label && value ? { label, value } : null;
+      } catch {
+        return null;
+      }
+    }).filter((x) => !!x).slice(0, 8) : undefined;
+    const posts = await Promise.all(result.posts.map(async (raw) => {
       const v = object(raw);
-      return { id: await hostUUID(this.api), author: string(v.author, "Author", 100), title: typeof v.title === "string" ? v.title.slice(0, 200) : "", body: string(v.body, "Post", 8000) };
-    })) };
+      const rawReplies = Array.isArray(v.replies) ? v.replies.slice(0, 8) : [];
+      const replies = (await Promise.all(rawReplies.map(async (item) => {
+        try {
+          const r = object(item);
+          const author = optStr(r.author, 80), body = optStr(r.body, 2000);
+          if (!author || !body)
+            return null;
+          return { id: await hostUUID(this.api), author, ...optStr(r.handle, 80) ? { handle: optStr(r.handle, 80) } : {}, ...optStr(r.flair, 60) ? { flair: optStr(r.flair, 60) } : {}, ...optScore(r.score) !== undefined ? { score: optScore(r.score) } : {}, ...optStr(r.timestamp, 40) ? { timestamp: optStr(r.timestamp, 40) } : {}, body };
+        } catch {
+          return null;
+        }
+      }))).filter((x) => !!x);
+      return {
+        id: await hostUUID(this.api),
+        author: string(v.author, "Author", 100),
+        ...optStr(v.handle, 80) ? { handle: optStr(v.handle, 80) } : {},
+        ...optStr(v.flair, 60) ? { flair: optStr(v.flair, 60) } : {},
+        ...optScore(v.score) !== undefined ? { score: optScore(v.score) } : {},
+        ...optStr(v.timestamp, 40) ? { timestamp: optStr(v.timestamp, 40) } : {},
+        title: typeof v.title === "string" ? v.title.slice(0, 200) : "",
+        body: string(v.body, "Post", 8000),
+        ...replies.length ? { replies } : {}
+      };
+    }));
+    const page = {
+      id: await hostUUID(this.api),
+      title: string(result.title, "Page title", 180),
+      format,
+      ...optStr(result.community, 100) ? { community: optStr(result.community, 100) } : {},
+      ...optStr(result.subtitle, 280) ? { subtitle: optStr(result.subtitle, 280) } : {},
+      ...tags?.length ? { tags } : {},
+      ...infobox?.length ? { infobox } : {},
+      createdAt: Date.now(),
+      throughMessage,
+      votes: [],
+      comments: [],
+      posts
+    };
     this.live(job);
     job.state.pages = [...job.state.pages.slice(-29), page];
     await this.save(job);
