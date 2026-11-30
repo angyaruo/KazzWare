@@ -14,13 +14,13 @@ test('untrusted fandom HTML cannot execute; trusted clicks/comments use a narrow
   expect(sent[1]).toEqual({ kind: 'comment', postId: 'post', text: 'My hot take' }); dom.window.close();
 });
 
-test('rich gallery pages escape nested metadata and render Reddit, social thread, and wiki layouts', () => {
-  for (const format of ['forum', 'thread', 'wiki'] as const) {
+test('rich gallery pages escape nested metadata and render Reddit, social thread, wiki, AO3 fic, and video essay layouts', () => {
+  for (const format of ['forum', 'thread', 'wiki', 'fic', 'video'] as const) {
     const html = galleryHTML({
       id: `page-${format}`,
       title: '<b>Blackwater</b>',
       format,
-      community: format === 'forum' ? 'r/Blackwater' : format === 'thread' ? '#Blackwater' : 'Blackwater Wiki',
+      community: format === 'forum' ? 'r/Blackwater' : format === 'thread' ? '#Blackwater' : format === 'fic' ? 'Blackwater AU' : format === 'video' ? 'lore tv' : 'Blackwater Wiki',
       subtitle: '<script>bad()</script>Disputed events',
       tags: ['<img src=x>', 'KeyGate'],
       infobox: [{ label: 'Keyholder', value: 'Elias<script>' }],
@@ -46,6 +46,8 @@ test('rich gallery pages escape nested metadata and render Reddit, social thread
     expect(dom.window.document.body.textContent).toContain('The Stairwell');
     expect(dom.window.document.body.textContent).toContain('Suspicious.');
     expect(dom.window.document.body.textContent).toContain('User note');
+    if (format === 'fic') expect(dom.window.document.body.textContent).toContain('Kudos Left');
+    if (format === 'video') expect(dom.window.document.querySelector('.yt-player')).not.toBeNull();
     dom.window.close();
   }
 });

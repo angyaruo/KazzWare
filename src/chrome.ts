@@ -4,10 +4,10 @@ const hudFrame = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http
 export const CHROME_CSS = `
 /* Shared frosted glass tokens & tactical micro-accents */
 .shell {
-  --glass-surface: linear-gradient(155deg, rgba(16, 18, 25, 0.82), rgba(8, 10, 14, 0.88) 65%, rgba(28, 11, 16, 0.84));
-  --glass-pill: linear-gradient(105deg, rgba(16, 19, 27, 0.80), rgba(16, 19, 27, 0.42) 72%, rgba(255, 88, 102, 0.08));
-  --glass-pill-right: linear-gradient(255deg, rgba(16, 19, 27, 0.80), rgba(16, 19, 27, 0.42) 72%, rgba(255, 88, 102, 0.08));
-  --hud-shadow: 0 22px 54px rgba(0, 0, 0, 0.58), 0 0 24px rgba(255, 88, 102, 0.08);
+  --glass-surface: linear-gradient(155deg, rgba(16, 18, 25, 0.82), rgba(8, 10, 14, 0.88) 65%, rgba(16, 18, 28, 0.86));
+  --glass-pill: linear-gradient(105deg, rgba(16, 19, 27, 0.80), rgba(16, 19, 27, 0.42) 72%, var(--coral-soft));
+  --glass-pill-right: linear-gradient(255deg, rgba(16, 19, 27, 0.80), rgba(16, 19, 27, 0.42) 72%, var(--coral-soft));
+  --hud-shadow: 0 22px 54px rgba(0, 0, 0, 0.58), 0 0 24px var(--coral-soft);
   --hairline: rgba(255, 255, 255, 0.11);
   --coral-hairline: rgba(255, 88, 102, 0.34);
 }
@@ -364,14 +364,14 @@ nav button.active {
 .shard.tier-core {
   min-height: 44px;
   padding: 7px 9px;
-  border-color: rgba(255, 88, 102, 0.42);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42), 0 0 14px rgba(255, 88, 102, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  border-color: var(--coral-hairline);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42), 0 0 14px var(--coral-soft), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 .shard.tier-core .shard-ico {
   width: 26px;
   height: 26px;
-  background: rgba(255, 88, 102, 0.16);
-  border-color: rgba(255, 88, 102, 0.55);
+  background: var(--coral-soft);
+  border-color: var(--coral-hairline);
   color: var(--coral-bright);
 }
 .shard.tier-core .shard-label {
@@ -395,8 +395,8 @@ nav button.active {
 .shard:hover:enabled {
   transform: translateY(-1px) !important;
   border-color: var(--coral);
-  background: linear-gradient(135deg, rgba(255, 88, 102, 0.18), rgba(16, 19, 27, 0.85));
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 0 18px rgba(255, 88, 102, 0.24);
+  background: linear-gradient(135deg, var(--coral-soft), rgba(16, 19, 27, 0.85));
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 0 18px var(--coral-soft);
   color: #fff;
 }
 .shard:active:enabled { transform: translateY(0) !important; }

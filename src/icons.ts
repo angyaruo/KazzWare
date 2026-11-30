@@ -10,6 +10,10 @@ const paths: Record<string, string> = {
   naming: '<path d="M3 5h12l7 7-7 7H3Z"/><circle cx="16" cy="12" r="1"/><path d="M6 9v6M6 9h5M6 12h4"/>',
   commentary: '<path d="M3 4h18v12h-7l-5 5v-5H3Z"/><path d="M7 9v3M12 7v6M17 9v3"/>',
   twitch: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3M7 9h6M7 13h9"/>',
+  phone: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4M9 6h6"/>',
+  ost: '<circle cx="8" cy="17" r="3"/><circle cx="17" cy="15" r="3"/><path d="M11 17V6l9-2v11"/>',
+  rpg: '<path d="M12 3a9 9 0 1 0 9 9"/><path d="m12 12 6-6M16 4h4v4"/>',
+  arcade: '<path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0Z"/><path d="M7 6H4v3a3 3 0 0 0 3 3M17 6h3v3a3 3 0 0 1-3 3"/>',
   resize: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
 };
 

@@ -193,9 +193,131 @@ function renderWiki(page: GalleryPage): string {
     </main>`;
 }
 
+function renderFic(page: GalleryPage): string {
+  const fandom = page.community || 'Original Work / Roleplay AU';
+  const tags = page.tags?.length ? page.tags : ['Slow Burn', 'Unreliable Narrator', 'Mutual Pining', 'Missing Scene'];
+  const stats = page.infobox?.length ? page.infobox : [
+    { label: 'Rating', value: 'Teen And Up' },
+    { label: 'Words', value: '3,420' },
+    { label: 'Chapters', value: `${page.posts.length}/${page.posts.length}` },
+  ];
+  const baseKudos = 148 + page.votes.length;
+  const chapters = page.posts.map((post, idx) => {
+    const voted = page.votes.includes(post.id);
+    const kudosCount = (post.score ?? (86 + idx * 14)) + (voted ? 1 : 0);
+    const replies = allReplies(page, post);
+    return `<article class="ao-chapter">
+      <div class="ao-ch-head">
+        <h2>${e(post.title || `Chapter ${idx + 1}`)}</h2>
+        <span>by <b>${e(post.author)}</b>${post.flair ? ` · <em>${e(post.flair)}</em>` : ''}</span>
+      </div>
+      <div class="ao-prose">${e(post.body)}</div>
+      <div class="ao-actions">
+        <button class="ao-btn ao-kudos" data-vote="${e(post.id)}" aria-pressed="${voted}">${voted ? '♥ Kudos Left!' : '♡ Kudos'} (${formatCount(kudosCount)})</button>
+        <button class="ao-btn" data-reply="${e(post.id)}">Comments (${replies.length})</button>
+      </div>
+      ${renderReplyForm(post.id, 'Comment as Guest Reader', 'Comment')}
+      ${replies.length ? `<div class="ao-comments">${replies.map(r => `<div class="ao-comment ${r.own ? 'own' : ''}">
+        <div class="ao-c-meta"><b>${e(r.author)}</b>${r.flair ? ` <span>(${e(r.flair)})</span>` : ''} · <span class="ao-time">${e(r.timestamp || 'recent')}</span></div>
+        <p>${e(r.body)}</p>
+      </div>`).join('')}</div>` : ''}
+    </article>`;
+  }).join('');
+
+  return `
+    <header class="ao-top">
+      <div class="ao-logo"><b>AO3</b> <span>Archive of Kazz</span></div>
+      <div class="ao-links"><span>Fandoms</span><span>Browse</span><span>Fictional</span></div>
+    </header>
+    <main class="ao-wrap">
+      <dl class="ao-meta">
+        ${stats.map(s => `<div class="ao-row"><dt>${e(s.label)}:</dt><dd>${e(s.value)}</dd></div>`).join('')}
+        <div class="ao-row"><dt>Fandom:</dt><dd class="ao-tag-solid">${e(fandom)}</dd></div>
+        <div class="ao-row"><dt>Additional Tags:</dt><dd class="ao-tags">${tags.map(t => `<span>${e(t)}</span>`).join('')}</dd></div>
+        <div class="ao-row"><dt>Stats:</dt><dd>Published: ${new Date(page.createdAt).toISOString().slice(0, 10)} · Kudos: <b>${formatCount(baseKudos)}</b></dd></div>
+      </dl>
+      <div class="ao-work-head">
+        <h1>${e(page.title)}</h1>
+        <div class="ao-byline">Fictional derivative work based on active RP</div>
+        ${page.subtitle ? `<blockquote class="ao-summary"><b>Summary:</b> ${e(page.subtitle)}</blockquote>` : ''}
+      </div>
+      ${chapters}
+    </main>`;
+}
+
+function renderVideo(page: GalleryPage): string {
+  const channel = page.community || 'midnight lore tv';
+  const tags = page.tags?.length ? page.tags : ['00:00 Intro', '04:15 Red Flags', '11:30 Unhinged Theory'];
+  const stats = page.infobox?.length ? page.infobox : [
+    { label: 'Views', value: '142K' },
+    { label: 'Duration', value: '18:42' },
+  ];
+  const duration = stats.find(s => /dur|len|time/i.test(s.label))?.value || '18:42';
+  const views = stats.find(s => /view|watch/i.test(s.label))?.value || '142K';
+  const comments = page.posts.map((post, idx) => {
+    const voted = page.votes.includes(post.id);
+    const likes = (post.score ?? (540 - idx * 110)) + (voted ? 1 : 0);
+    const handle = post.handle?.startsWith('@') ? post.handle : `@${(post.handle || post.author).replace(/^@/, '').replace(/\s+/g, '_').toLowerCase()}`;
+    const replies = allReplies(page, post);
+    return `<article class="yt-comment">
+      <div class="yt-ava">${e(initials(post.author))}</div>
+      <div class="yt-c-body">
+        <div class="yt-c-head">
+          ${post.flair ? `<span class="yt-pin">${e(post.flair)}</span>` : ''}
+          <b>${e(handle)}</b>
+          <span class="yt-time">${e(post.timestamp || `${idx + 2} hours ago`)}</span>
+        </div>
+        ${post.title ? `<div class="yt-c-ts">${e(post.title)}</div>` : ''}
+        <p>${e(post.body)}</p>
+        <div class="yt-c-actions">
+          <button class="yt-icon-btn" data-vote="${e(post.id)}" aria-pressed="${voted}">👍 <span>${formatCount(likes)}</span></button>
+          <button class="yt-icon-btn" data-reply="${e(post.id)}">Reply (${replies.length})</button>
+        </div>
+        ${renderReplyForm(post.id, 'Add a comment…', 'Comment')}
+        ${replies.length ? `<div class="yt-replies">${replies.map(r => `<div class="yt-reply ${r.own ? 'own' : ''}"><b>${e(r.author)}</b>${r.timestamp ? ` <span>${e(r.timestamp)}</span>` : ''}: ${e(r.body)}</div>`).join('')}</div>` : ''}
+      </div>
+    </article>`;
+  }).join('');
+
+  return `
+    <header class="yt-top">
+      <div class="yt-brand"><span>▶</span><b>KazzTube</b></div>
+      <div class="yt-search">${e(page.title.slice(0, 32))}…</div>
+    </header>
+    <section class="yt-player" aria-label="Video player preview">
+      <div class="yt-thumb-bg"></div>
+      <div class="yt-hook">${e(page.title.toUpperCase())}</div>
+      <div class="yt-play-circle" aria-hidden="true">▶</div>
+      <div class="yt-dur">${e(duration)}</div>
+      <div class="yt-scrubber"><div class="yt-scrubber-fill"></div></div>
+    </section>
+    <main class="yt-main">
+      <h1>${e(page.title)}</h1>
+      <div class="yt-ch-row">
+        <div class="yt-ch-ava">${e(initials(channel))}</div>
+        <div class="yt-ch-meta"><b>${e(channel)}</b><span>${e(views)} views · Fictional clip</span></div>
+        <span class="yt-sub-pill">Subscribed</span>
+      </div>
+      <div class="yt-desc">
+        ${page.subtitle ? `<p>${e(page.subtitle)}</p>` : ''}
+        <div class="yt-chapters">${tags.map(t => `<span>${e(t)}</span>`).join('')}</div>
+      </div>
+      <div class="yt-sec-head">${page.posts.length} Comments & Timestamps</div>
+      <div class="yt-feed">${comments}</div>
+    </main>`;
+}
+
 /** Model prose is data. Only this trusted controller can run inside the host sandbox. */
 export function galleryHTML(page: GalleryPage): string {
-  const content = page.format === 'forum' ? renderReddit(page) : page.format === 'thread' ? renderSocial(page) : renderWiki(page);
+  const content = page.format === 'forum'
+    ? renderReddit(page)
+    : page.format === 'thread'
+      ? renderSocial(page)
+      : page.format === 'fic'
+        ? renderFic(page)
+        : page.format === 'video'
+          ? renderVideo(page)
+          : renderWiki(page);
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(page.title)}</title><style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 html{scrollbar-width:thin;scrollbar-color:#ff586665 transparent}
@@ -294,6 +416,64 @@ body.wiki{background:#f8f9fa;color:#202122;font-family:-apple-system,BlinkMacSys
 .wk-talk-head{font-weight:700;font-size:11px;color:#2a4b8d;margin-bottom:4px}.wk-note{padding:3px 0;color:#202122}.wk-note.own{background:#fff8d6;padding:4px 6px;border-radius:3px}.wk-time{color:#54595d;font-size:11px}
 .wk-cats{margin-top:16px;background:#f8f9fa;border:1px solid #a2a9b1;padding:7px 10px;font-size:11.5px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .wk-cats span{color:#3366cc;background:#fff;border:1px solid #c8ccd1;padding:1px 7px;border-radius:2px}
+
+/* ===== AO3 ARCHIVE (fic) ===== */
+body.fic{background:#f7f5f2;color:#2a2a2a;font-family:Georgia,'Times New Roman',serif}
+.fic textarea{background:#fff;color:#222;border:1px solid #bbb}.fic [data-submit]{background:#900;color:#fff;border-radius:3px}
+.ao-top{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#900;color:#fff;font-family:system-ui,sans-serif}
+.ao-logo{display:flex;align-items:center;gap:8px;font-size:13px}.ao-logo b{background:#fff;color:#900;padding:1px 6px;border-radius:2px;font-weight:900}
+.ao-links{display:flex;gap:10px;font-size:11px;opacity:.9}
+.ao-wrap{padding:12px}
+.ao-meta{margin:0 0 12px;padding:10px 12px;background:#fff;border:1px solid #ccc;box-shadow:inset 0 0 0 1px #eee;font-family:system-ui,sans-serif;font-size:12px}
+.ao-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:5px}.ao-row:last-child{margin-bottom:0}
+.ao-row dt{font-weight:700;color:#444;min-width:105px}.ao-row dd{margin:0;color:#222;flex:1;min-width:160px}
+.ao-tag-solid{font-weight:700;color:#900}.ao-tags{display:flex;flex-wrap:wrap;gap:6px}
+.ao-tags span{border-bottom:1px dotted #666;padding-bottom:1px;color:#222}
+.ao-work-head{text-align:center;margin:14px 0 16px}.ao-work-head h1{margin:0 0 4px;font-size:21px;color:#111}
+.ao-byline{font-size:11.5px;color:#666;font-family:system-ui,sans-serif}
+.ao-summary{margin:10px auto 0;padding:8px 12px;text-align:left;background:#fff;border-left:3px solid #900;font-size:12.5px;line-height:1.5;color:#333}
+.ao-chapter{background:#fff;border:1px solid #ddd;padding:13px 14px;margin-bottom:12px}
+.ao-ch-head{border-bottom:1px solid #ddd;padding-bottom:6px;margin-bottom:10px}.ao-ch-head h2{margin:0 0 3px;font-size:17px;color:#111}
+.ao-ch-head span{font-family:system-ui,sans-serif;font-size:11.5px;color:#666}
+.ao-prose{white-space:pre-wrap;font-size:14px;line-height:1.72;color:#222}
+.ao-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #eee;font-family:system-ui,sans-serif}
+.ao-btn{border:1px solid #bbb;background:#eee;color:#222;padding:5px 11px;border-radius:3px;font-size:12px;font-weight:700}
+.ao-btn:hover{background:#e2e2e2}.ao-kudos[aria-pressed=true]{background:#900;color:#fff;border-color:#900}
+.ao-comments{margin-top:10px;border-top:1px dashed #ccc;padding-top:8px;font-family:system-ui,sans-serif;display:flex;flex-direction:column;gap:8px}
+.ao-comment{background:#f7f5f2;border:1px solid #ddd;padding:8px 10px;font-size:12px}.ao-comment.own{border-left:3px solid #900}
+.ao-c-meta{color:#444;margin-bottom:3px;font-size:11px}.ao-time{color:#777}.ao-comment p{margin:0;line-height:1.48;white-space:pre-wrap}
+
+/* ===== YOUTUBE VIDEO ESSAY (video) ===== */
+body.video{background:#0f0f0f;color:#f1f1f1}
+.video textarea{background:#181818;color:#f1f1f1;border:1px solid #303030}.video [data-submit]{background:#3ea6ff;color:#0f0f0f}
+.yt-top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#0f0f0f;border-bottom:1px solid #272727}
+.yt-brand{display:flex;align-items:center;gap:6px;font:800 14px/1 system-ui}.yt-brand span{background:#ff0033;color:#fff;padding:2px 6px;border-radius:5px;font-size:10px}
+.yt-search{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#1a1a1a;border:1px solid #303030;border-radius:999px;padding:4px 11px;font-size:11.5px;color:#aaa}
+.yt-player{position:relative;height:148px;background:radial-gradient(circle at 25% 25%,rgba(255,60,80,.34),rgba(18,22,32,.96) 70%);display:flex;align-items:center;justify-content:center;padding:14px 18px;border-bottom:1px solid #272727;overflow:hidden}
+.yt-thumb-bg{position:absolute;inset:0;background:repeating-linear-gradient(-45deg,transparent,transparent 14px,rgba(255,255,255,.03) 14px,rgba(255,255,255,.03) 15px)}
+.yt-hook{position:relative;z-index:1;max-width:84%;text-align:center;font:900 17px/1.12 Impact,'Arial Narrow',sans-serif;letter-spacing:.6px;color:#fff;text-shadow:0 3px 16px rgba(0,0,0,.95)}
+.yt-play-circle{position:absolute;z-index:2;bottom:14px;left:12px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.78);border:1px solid rgba(255,255,255,.35);display:grid;place-items:center;font-size:11px;padding-left:2px}
+.yt-dur{position:absolute;right:10px;bottom:14px;background:rgba(0,0,0,.85);padding:2px 6px;border-radius:4px;font:700 10.5px ui-monospace,monospace}
+.yt-scrubber{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.22)}.yt-scrubber-fill{width:64%;height:100%;background:#ff0033}
+.yt-main{padding:11px 12px 18px}
+.yt-main h1{font:700 16px/1.3 system-ui;color:#fff;margin:0 0 10px}
+.yt-ch-row{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.yt-ch-ava,.yt-ava{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#ff4e6a,#6b4cff);color:#fff;font:700 13px/32px system-ui;text-align:center;flex-shrink:0}
+.yt-ava{width:28px;height:28px;font-size:11px;line-height:28px;background:#2a2a2a}
+.yt-ch-meta{flex:1;min-width:0}.yt-ch-meta b{display:block;font-size:13px}.yt-ch-meta span{font-size:11px;color:#aaa}
+.yt-sub-pill{background:#f1f1f1;color:#0f0f0f;padding:5px 12px;border-radius:999px;font-size:11.5px;font-weight:700}
+.yt-desc{background:#212121;border-radius:10px;padding:9px 11px;font-size:12px;color:#ddd;margin-bottom:12px}.yt-desc p{margin:0 0 6px}
+.yt-chapters{display:flex;flex-wrap:wrap;gap:6px}.yt-chapters span{background:#2c2c2c;color:#3ea6ff;padding:2px 7px;border-radius:4px;font:600 10.5px ui-monospace,monospace}
+.yt-sec-head{font:700 13px/1.2 system-ui;margin-bottom:10px;color:#fff}
+.yt-feed{display:flex;flex-direction:column;gap:11px}
+.yt-comment{display:flex;gap:9px}.yt-c-body{flex:1;min-width:0}
+.yt-c-head{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:11.5px;margin-bottom:3px}.yt-time{color:#aaa}
+.yt-pin{background:#272727;color:#ddd;font-size:9.5px;padding:1px 6px;border-radius:4px;font-weight:700}
+.yt-c-ts{display:inline-block;margin-bottom:3px;color:#3ea6ff;font:600 11px ui-monospace,monospace}
+.yt-c-body p{margin:0;font-size:12.5px;line-height:1.45;color:#e5e5e5;white-space:pre-wrap}
+.yt-c-actions{display:flex;gap:8px;margin-top:5px}
+.yt-icon-btn{border:0;background:transparent;color:#aaa;padding:3px 7px;border-radius:999px;font-size:11.5px}.yt-icon-btn:hover,.yt-icon-btn[aria-pressed=true]{background:#272727;color:#fff}
+.yt-replies{margin-top:7px;padding-left:8px;border-left:2px solid #2a2a2a;display:flex;flex-direction:column;gap:5px;font-size:12px;color:#ccc}.yt-reply.own{color:#fff}
 </style></head><body class="${page.format}">${content}<script>
 document.addEventListener('click',function(event){var target=event.target.closest('button');if(!target)return;if(target.dataset.vote){window.spindleSandbox.postMessage({kind:'vote',postId:target.dataset.vote});target.disabled=true;}if(target.hasAttribute('data-submit'))submitComment(target.closest('form'));if(target.dataset.reply){var form=target.closest('article,section').querySelector('form');form.hidden=!form.hidden;if(!form.hidden)form.querySelector('textarea').focus();}});
 function submitComment(form){var input=form.querySelector('textarea');if(!input.value.trim())return;window.spindleSandbox.postMessage({kind:'comment',postId:form.dataset.comment,text:input.value});form.querySelector('[data-submit]').disabled=true;}document.addEventListener('submit',function(event){if(!event.target.dataset.comment)return;event.preventDefault();submitComment(event.target);});

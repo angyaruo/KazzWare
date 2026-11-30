@@ -233,3 +233,45 @@ test('twitch chat is opt-in, validates generated messages, supports broadcaster 
   expect((await inflight).ok).toBe(false);
   expect(f.state().twitchMessages).toHaveLength(0);
 });
+
+test('Twitch Stream Pack predictions, alerts, VTuber caption, and commentary cross-feed work end to end', async () => {
+  const f = fake(); await f.ready();
+  await f.request('settings', { settings: { ...f.state().settings, twitchEnabled: true, commentaryEnabled: true, twitchToCommentary: true } });
+  f.outputs.push('{"viewers":1950,"messages":[{"author":"fan1","badge":"VIP","text":"NO WAY KEKW"}],"prediction":{"question":"Will he open it?","yesLabel":"OPENS","noLabel":"CHICKENS OUT","yesPct":72,"pool":31000},"alert":{"kind":"bits","author":"keystan","amount":"500 Bits","text":"check the lock"},"vtuberLine":"chat is unhinged tonight"}');
+  const tick = (await f.request('twitchTick', { reason: 'manual' })).result as { prediction: { status: string }; alert: { author: string }; vtuberLine: string };
+  expect(tick.prediction.status).toBe('open');
+  expect(tick.alert.author).toBe('keystan');
+  expect(tick.vtuberLine).toContain('unhinged');
+  const settled = (await f.request('twitchResolvePrediction', { status: 'yes' })).result as { status: string };
+  expect(settled.status).toBe('yes');
+  f.outputs.push('Chat is right lol.');
+  const comm = (await f.request('commentary', { messageId: 'm1', expected: f.messages.get('chat-a')![0].content, swipe: 0 })).result;
+  expect(comm).toBe('Chat is right lol.');
+  expect(JSON.stringify(f.modelInputs.at(-1))).toContain('NO WAY KEKW');
+});
+
+test('KazzPhone, OST, RPG HUD, Ticker, Trophy deduplication, Choices, and batched fxPulse operate safely', async () => {
+  const f = fake(); await f.ready();
+  await f.request('settings', { settings: { ...f.state().settings, widgetMode: 'phone', tickerEnabled: true, trophiesEnabled: true, choicesEnabled: true } });
+  f.outputs.push('{"channel":"Cast DMs","messages":[{"sender":"Elias","handle":"@keeper","color":"#b6d8ea","text":"stop reading my stage directions"}]}');
+  expect((await f.request('phoneTick', { reason: 'manual' })).ok).toBe(true);
+  await f.request('phoneSay', { text: 'never' });
+  expect(f.state().phoneMessages).toHaveLength(2);
+  await f.request('phoneClear');
+  expect(f.state().phoneMessages).toHaveLength(0);
+
+  f.outputs.push('{"title":"Brass Key Nocturne","artist":"Midnight Keepers","album":"OST","bpm":118,"mood":"Tension","accent":"#ff5866","commentary":"Spooky stairs"}');
+  expect((await f.request('ostTick')).result).toMatchObject({ title: 'Brass Key Nocturne', bpm: 118 });
+
+  f.outputs.push('{"route":"SLOW BURN","risk":"HIGH","affinityName":"Elias","affinityHearts":4,"stats":[{"label":"Tension","value":88,"color":"#ff5866"}],"chips":["LOCKED DOOR"],"statusNote":"Keep pushing"}');
+  expect((await f.request('rpgTick')).result).toMatchObject({ route: 'SLOW BURN', risk: 'HIGH' });
+
+  f.outputs.push('{"news":[{"tag":"BREAKING","headline":"Key still missing"}],"trophy":{"unlock":true,"title":"Not Tonight","description":"Held the key","icon":"🔑","rarity":"rare"},"choices":[{"label":"Ask softly","vibe":"Calm","draft":"Tell me.","wildcard":false}]}');
+  const pulse = (await f.request('fxPulse', { messageId: 'm1' })).result as { trophyUnlocked: { title: string } };
+  expect(pulse.trophyUnlocked.title).toBe('Not Tonight');
+  expect(f.state().newsItems).toHaveLength(1);
+  expect(f.state().choices).toHaveLength(1);
+  f.outputs.push('{"unlock":true,"title":"Not Tonight","description":"Dup","icon":"🔑","rarity":"rare"}');
+  expect((await f.request('trophyTick')).result).toBeNull();
+  expect(f.state().trophies).toHaveLength(1);
+});

@@ -11,9 +11,23 @@ export type StoryJob = {
 };
 export function migrate(state: State) {
   migrateConversations(state);
-  state.settings = { ...DEFAULTS, ...state.settings, widgetStyle: state.settings.widgetStyle ?? (state.settings.mobilePeek === false ? 'floating' : 'auto') };
+  const rawMode = state.settings?.widgetMode;
+  const widgetMode = rawMode && ['mascot', 'twitch', 'phone', 'ost', 'rpg'].includes(rawMode)
+    ? rawMode
+    : state.settings?.twitchEnabled ? 'twitch' : 'mascot';
+  state.settings = {
+    ...DEFAULTS,
+    ...state.settings,
+    widgetMode,
+    twitchEnabled: widgetMode === 'twitch',
+    widgetStyle: state.settings.widgetStyle ?? (state.settings.mobilePeek === false ? 'floating' : 'auto'),
+  };
   state.commented ??= []; state.commentaryCount ??= 0; state.story = { ...emptyStory(), ...state.story };
   state.twitchMessages ??= []; state.twitchViewers ??= 1240;
+  state.twitchAlerts ??= []; state.twitchPrediction ??= null; state.twitchVtuberLine ??= '';
+  state.phoneMessages ??= []; state.phoneChannel ??= 'Cast Backstage';
+  state.ostTrack ??= null; state.rpgSnapshot ??= null;
+  state.newsItems ??= []; state.trophies ??= []; state.choices ??= [];
   return state;
 }
 const sourceHash = (message: Message) => fingerprint([message.swipe_id, message.content]);

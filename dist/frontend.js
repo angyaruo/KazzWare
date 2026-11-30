@@ -1,6 +1,6 @@
 // src/shared.ts
 var CHANNEL = "kazzware.v1";
-var DEFAULTS = { connectionId: "", maxOutputTokens: 8192, chatMaxWords: 80, slop: ["a shiver ran down", "a testament to", "couldn’t help but", "could not help but", "orbs"], wholeWords: true, galleryEnabled: false, commentaryEnabled: false, commentaryDuration: 14, commentaryWidth: 280, commentaryInterval: 1, twitchEnabled: false, twitchInterval: 15, twitchTriggerOnMessage: true, twitchWidth: 300, twitchHeight: 360, twitchMood: "chaotic", mobilePeek: true, widgetStyle: "auto", interval: 5, format: "random", contextMessages: 30, mascotSize: 110, autoName: false, nameInterval: 20, timelineAuto: false, timelineInject: false, spoilersEnabled: false };
+var DEFAULTS = { connectionId: "", maxOutputTokens: 8192, chatMaxWords: 80, slop: ["a shiver ran down", "a testament to", "couldn’t help but", "could not help but", "orbs"], wholeWords: true, galleryEnabled: false, commentaryEnabled: false, commentaryDuration: 14, commentaryWidth: 280, commentaryInterval: 1, theme: "coral", widgetMode: "mascot", twitchEnabled: false, twitchInterval: 15, twitchTriggerOnMessage: true, twitchWidth: 300, twitchHeight: 360, twitchMood: "chaotic", twitchPredictions: true, twitchAlerts: true, twitchVtuber: true, twitchToCommentary: true, phoneInterval: 30, phoneTriggerOnMessage: true, ostAutoUpdate: true, ostAudioEnabled: false, rpgAutoUpdate: true, tickerEnabled: false, trophiesEnabled: false, choicesEnabled: false, mobilePeek: true, widgetStyle: "auto", interval: 5, format: "random", contextMessages: 30, mascotSize: 110, autoName: false, nameInterval: 20, timelineAuto: false, timelineInject: false, spoilersEnabled: false };
 function object(value) {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Expected an object.");
@@ -75,7 +75,7 @@ function typingBubble(ctx, anchor, options) {
   portal.hidden = true;
   Object.assign(portal.style, { position: "fixed", zIndex: "2147482901", pointerEvents: "auto" });
   const root = portal.attachShadow({ mode: "open" });
-  root.innerHTML = `<style>:host{color:#eef2f7;font:500 13.5px/1.5 system-ui,-apple-system,sans-serif}*{box-sizing:border-box}.speech{position:relative;padding:11px 34px 11px 13px;background:linear-gradient(150deg,rgba(16,18,25,.90),rgba(8,10,14,.94));border:1px solid rgba(255,88,102,.42);border-left:3px solid #ff5866;border-radius:11px;box-shadow:0 12px 30px rgba(0,0,0,.55),0 0 18px rgba(255,88,102,.12);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}small{display:block;font:700 9.5px ui-monospace,Consolas,monospace;color:#ff7c87;margin-bottom:4px;letter-spacing:.09em}i{display:inline-block;font-style:normal;animation:dot 1.2s ease-in-out infinite}i:nth-child(2){animation-delay:.16s}i:nth-child(3){animation-delay:.32s}button{position:absolute;right:2px;top:2px;width:28px;height:30px;background:none;border:0;color:#939ead;font-size:19px;border-radius:7px;cursor:pointer}button:hover{color:#fff;background:rgba(255,88,102,.16)}button:focus-visible{outline:2px solid #ff5866;outline-offset:-2px}@keyframes dot{0%,70%,100%{opacity:.3;transform:translateY(0)}35%{opacity:1;transform:translateY(-3px)}}@media(prefers-reduced-motion:reduce){i{animation:none}}</style><div class="speech"><small>KAZZ</small><span role="status" aria-label="Kazz is typing">Kazz is typing<span aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></span><button aria-label="Dismiss typing indicator">×</button></div>`;
+  root.innerHTML = `<style>:host{color:#eef2f7;font:500 13.5px/1.5 system-ui,-apple-system,sans-serif}*{box-sizing:border-box}.speech{position:relative;padding:11px 34px 11px 13px;background:linear-gradient(150deg,rgba(16,18,25,.90),rgba(8,10,14,.94));border:1px solid var(--coral-hairline,rgba(255,88,102,.42));border-left:3px solid var(--coral,#ff5866);border-radius:11px;box-shadow:0 12px 30px rgba(0,0,0,.55),0 0 18px var(--coral-soft,rgba(255,88,102,.12));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}small{display:block;font:700 9.5px ui-monospace,Consolas,monospace;color:var(--coral-bright,#ff7c87);margin-bottom:4px;letter-spacing:.09em}i{display:inline-block;font-style:normal;animation:dot 1.2s ease-in-out infinite}i:nth-child(2){animation-delay:.16s}i:nth-child(3){animation-delay:.32s}button{position:absolute;right:2px;top:2px;width:28px;height:30px;background:none;border:0;color:#939ead;font-size:19px;border-radius:7px;cursor:pointer}button:hover{color:#fff;background:var(--coral-soft,rgba(255,88,102,.16))}button:focus-visible{outline:2px solid var(--coral,#ff5866);outline-offset:-2px}@keyframes dot{0%,70%,100%{opacity:.3;transform:translateY(0)}35%{opacity:1;transform:translateY(-3px)}}@media(prefers-reduced-motion:reduce){i{animation:none}}</style><div class="speech"><small>KAZZ</small><span role="status" aria-label="Kazz is typing">Kazz is typing<span aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></span><button aria-label="Dismiss typing indicator">×</button></div>`;
   document.body.append(portal);
   let animation = 0, active = false, dismissed = false;
   function position() {
@@ -656,7 +656,7 @@ function mascotLayout(widget, button, image, settings) {
   }
   function sync(resized = false) {
     const preferences = settings();
-    if (preferences?.twitchEnabled)
+    if (preferences?.twitchEnabled || preferences?.widgetMode && preferences.widgetMode !== "mascot")
       return;
     const style = preferences?.widgetStyle ?? (preferences?.mobilePeek === false ? "floating" : "auto");
     const next = style === "peeking" || style === "auto" && window.innerWidth <= 600;
@@ -786,6 +786,10 @@ var paths = {
   naming: '<path d="M3 5h12l7 7-7 7H3Z"/><circle cx="16" cy="12" r="1"/><path d="M6 9v6M6 9h5M6 12h4"/>',
   commentary: '<path d="M3 4h18v12h-7l-5 5v-5H3Z"/><path d="M7 9v3M12 7v6M17 9v3"/>',
   twitch: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3M7 9h6M7 13h9"/>',
+  phone: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4M9 6h6"/>',
+  ost: '<circle cx="8" cy="17" r="3"/><circle cx="17" cy="15" r="3"/><path d="M11 17V6l9-2v11"/>',
+  rpg: '<path d="M12 3a9 9 0 1 0 9 9"/><path d="m12 12 6-6M16 4h4v4"/>',
+  arcade: '<path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0Z"/><path d="M7 6H4v3a3 3 0 0 0 3 3M17 6h3v3a3 3 0 0 1-3 3"/>',
   resize: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>'
 };
 function icon(name) {
@@ -994,8 +998,118 @@ function renderWiki(page) {
       <footer class="wk-cats"><b>Categories:</b> ${categories.map((c) => `<span>${escapeHTML(c)}</span>`).join("")}</footer>
     </main>`;
 }
+function renderFic(page) {
+  const fandom = page.community || "Original Work / Roleplay AU";
+  const tags = page.tags?.length ? page.tags : ["Slow Burn", "Unreliable Narrator", "Mutual Pining", "Missing Scene"];
+  const stats = page.infobox?.length ? page.infobox : [
+    { label: "Rating", value: "Teen And Up" },
+    { label: "Words", value: "3,420" },
+    { label: "Chapters", value: `${page.posts.length}/${page.posts.length}` }
+  ];
+  const baseKudos = 148 + page.votes.length;
+  const chapters = page.posts.map((post, idx) => {
+    const voted = page.votes.includes(post.id);
+    const kudosCount = (post.score ?? 86 + idx * 14) + (voted ? 1 : 0);
+    const replies = allReplies(page, post);
+    return `<article class="ao-chapter">
+      <div class="ao-ch-head">
+        <h2>${escapeHTML(post.title || `Chapter ${idx + 1}`)}</h2>
+        <span>by <b>${escapeHTML(post.author)}</b>${post.flair ? ` · <em>${escapeHTML(post.flair)}</em>` : ""}</span>
+      </div>
+      <div class="ao-prose">${escapeHTML(post.body)}</div>
+      <div class="ao-actions">
+        <button class="ao-btn ao-kudos" data-vote="${escapeHTML(post.id)}" aria-pressed="${voted}">${voted ? "♥ Kudos Left!" : "♡ Kudos"} (${formatCount(kudosCount)})</button>
+        <button class="ao-btn" data-reply="${escapeHTML(post.id)}">Comments (${replies.length})</button>
+      </div>
+      ${renderReplyForm(post.id, "Comment as Guest Reader", "Comment")}
+      ${replies.length ? `<div class="ao-comments">${replies.map((r) => `<div class="ao-comment ${r.own ? "own" : ""}">
+        <div class="ao-c-meta"><b>${escapeHTML(r.author)}</b>${r.flair ? ` <span>(${escapeHTML(r.flair)})</span>` : ""} · <span class="ao-time">${escapeHTML(r.timestamp || "recent")}</span></div>
+        <p>${escapeHTML(r.body)}</p>
+      </div>`).join("")}</div>` : ""}
+    </article>`;
+  }).join("");
+  return `
+    <header class="ao-top">
+      <div class="ao-logo"><b>AO3</b> <span>Archive of Kazz</span></div>
+      <div class="ao-links"><span>Fandoms</span><span>Browse</span><span>Fictional</span></div>
+    </header>
+    <main class="ao-wrap">
+      <dl class="ao-meta">
+        ${stats.map((s) => `<div class="ao-row"><dt>${escapeHTML(s.label)}:</dt><dd>${escapeHTML(s.value)}</dd></div>`).join("")}
+        <div class="ao-row"><dt>Fandom:</dt><dd class="ao-tag-solid">${escapeHTML(fandom)}</dd></div>
+        <div class="ao-row"><dt>Additional Tags:</dt><dd class="ao-tags">${tags.map((t) => `<span>${escapeHTML(t)}</span>`).join("")}</dd></div>
+        <div class="ao-row"><dt>Stats:</dt><dd>Published: ${new Date(page.createdAt).toISOString().slice(0, 10)} · Kudos: <b>${formatCount(baseKudos)}</b></dd></div>
+      </dl>
+      <div class="ao-work-head">
+        <h1>${escapeHTML(page.title)}</h1>
+        <div class="ao-byline">Fictional derivative work based on active RP</div>
+        ${page.subtitle ? `<blockquote class="ao-summary"><b>Summary:</b> ${escapeHTML(page.subtitle)}</blockquote>` : ""}
+      </div>
+      ${chapters}
+    </main>`;
+}
+function renderVideo(page) {
+  const channel = page.community || "midnight lore tv";
+  const tags = page.tags?.length ? page.tags : ["00:00 Intro", "04:15 Red Flags", "11:30 Unhinged Theory"];
+  const stats = page.infobox?.length ? page.infobox : [
+    { label: "Views", value: "142K" },
+    { label: "Duration", value: "18:42" }
+  ];
+  const duration = stats.find((s) => /dur|len|time/i.test(s.label))?.value || "18:42";
+  const views = stats.find((s) => /view|watch/i.test(s.label))?.value || "142K";
+  const comments = page.posts.map((post, idx) => {
+    const voted = page.votes.includes(post.id);
+    const likes = (post.score ?? 540 - idx * 110) + (voted ? 1 : 0);
+    const handle = post.handle?.startsWith("@") ? post.handle : `@${(post.handle || post.author).replace(/^@/, "").replace(/\s+/g, "_").toLowerCase()}`;
+    const replies = allReplies(page, post);
+    return `<article class="yt-comment">
+      <div class="yt-ava">${escapeHTML(initials(post.author))}</div>
+      <div class="yt-c-body">
+        <div class="yt-c-head">
+          ${post.flair ? `<span class="yt-pin">${escapeHTML(post.flair)}</span>` : ""}
+          <b>${escapeHTML(handle)}</b>
+          <span class="yt-time">${escapeHTML(post.timestamp || `${idx + 2} hours ago`)}</span>
+        </div>
+        ${post.title ? `<div class="yt-c-ts">${escapeHTML(post.title)}</div>` : ""}
+        <p>${escapeHTML(post.body)}</p>
+        <div class="yt-c-actions">
+          <button class="yt-icon-btn" data-vote="${escapeHTML(post.id)}" aria-pressed="${voted}">\uD83D\uDC4D <span>${formatCount(likes)}</span></button>
+          <button class="yt-icon-btn" data-reply="${escapeHTML(post.id)}">Reply (${replies.length})</button>
+        </div>
+        ${renderReplyForm(post.id, "Add a comment…", "Comment")}
+        ${replies.length ? `<div class="yt-replies">${replies.map((r) => `<div class="yt-reply ${r.own ? "own" : ""}"><b>${escapeHTML(r.author)}</b>${r.timestamp ? ` <span>${escapeHTML(r.timestamp)}</span>` : ""}: ${escapeHTML(r.body)}</div>`).join("")}</div>` : ""}
+      </div>
+    </article>`;
+  }).join("");
+  return `
+    <header class="yt-top">
+      <div class="yt-brand"><span>▶</span><b>KazzTube</b></div>
+      <div class="yt-search">${escapeHTML(page.title.slice(0, 32))}…</div>
+    </header>
+    <section class="yt-player" aria-label="Video player preview">
+      <div class="yt-thumb-bg"></div>
+      <div class="yt-hook">${escapeHTML(page.title.toUpperCase())}</div>
+      <div class="yt-play-circle" aria-hidden="true">▶</div>
+      <div class="yt-dur">${escapeHTML(duration)}</div>
+      <div class="yt-scrubber"><div class="yt-scrubber-fill"></div></div>
+    </section>
+    <main class="yt-main">
+      <h1>${escapeHTML(page.title)}</h1>
+      <div class="yt-ch-row">
+        <div class="yt-ch-ava">${escapeHTML(initials(channel))}</div>
+        <div class="yt-ch-meta"><b>${escapeHTML(channel)}</b><span>${escapeHTML(views)} views · Fictional clip</span></div>
+        <span class="yt-sub-pill">Subscribed</span>
+      </div>
+      <div class="yt-desc">
+        ${page.subtitle ? `<p>${escapeHTML(page.subtitle)}</p>` : ""}
+        <div class="yt-chapters">${tags.map((t) => `<span>${escapeHTML(t)}</span>`).join("")}</div>
+      </div>
+      <div class="yt-sec-head">${page.posts.length} Comments & Timestamps</div>
+      <div class="yt-feed">${comments}</div>
+    </main>`;
+}
 function galleryHTML(page) {
-  const content = page.format === "forum" ? renderReddit(page) : page.format === "thread" ? renderSocial(page) : renderWiki(page);
+  const content = page.format === "forum" ? renderReddit(page) : page.format === "thread" ? renderSocial(page) : page.format === "fic" ? renderFic(page) : page.format === "video" ? renderVideo(page) : renderWiki(page);
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHTML(page.title)}</title><style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 html{scrollbar-width:thin;scrollbar-color:#ff586665 transparent}
@@ -1094,6 +1208,64 @@ body.wiki{background:#f8f9fa;color:#202122;font-family:-apple-system,BlinkMacSys
 .wk-talk-head{font-weight:700;font-size:11px;color:#2a4b8d;margin-bottom:4px}.wk-note{padding:3px 0;color:#202122}.wk-note.own{background:#fff8d6;padding:4px 6px;border-radius:3px}.wk-time{color:#54595d;font-size:11px}
 .wk-cats{margin-top:16px;background:#f8f9fa;border:1px solid #a2a9b1;padding:7px 10px;font-size:11.5px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .wk-cats span{color:#3366cc;background:#fff;border:1px solid #c8ccd1;padding:1px 7px;border-radius:2px}
+
+/* ===== AO3 ARCHIVE (fic) ===== */
+body.fic{background:#f7f5f2;color:#2a2a2a;font-family:Georgia,'Times New Roman',serif}
+.fic textarea{background:#fff;color:#222;border:1px solid #bbb}.fic [data-submit]{background:#900;color:#fff;border-radius:3px}
+.ao-top{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#900;color:#fff;font-family:system-ui,sans-serif}
+.ao-logo{display:flex;align-items:center;gap:8px;font-size:13px}.ao-logo b{background:#fff;color:#900;padding:1px 6px;border-radius:2px;font-weight:900}
+.ao-links{display:flex;gap:10px;font-size:11px;opacity:.9}
+.ao-wrap{padding:12px}
+.ao-meta{margin:0 0 12px;padding:10px 12px;background:#fff;border:1px solid #ccc;box-shadow:inset 0 0 0 1px #eee;font-family:system-ui,sans-serif;font-size:12px}
+.ao-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:5px}.ao-row:last-child{margin-bottom:0}
+.ao-row dt{font-weight:700;color:#444;min-width:105px}.ao-row dd{margin:0;color:#222;flex:1;min-width:160px}
+.ao-tag-solid{font-weight:700;color:#900}.ao-tags{display:flex;flex-wrap:wrap;gap:6px}
+.ao-tags span{border-bottom:1px dotted #666;padding-bottom:1px;color:#222}
+.ao-work-head{text-align:center;margin:14px 0 16px}.ao-work-head h1{margin:0 0 4px;font-size:21px;color:#111}
+.ao-byline{font-size:11.5px;color:#666;font-family:system-ui,sans-serif}
+.ao-summary{margin:10px auto 0;padding:8px 12px;text-align:left;background:#fff;border-left:3px solid #900;font-size:12.5px;line-height:1.5;color:#333}
+.ao-chapter{background:#fff;border:1px solid #ddd;padding:13px 14px;margin-bottom:12px}
+.ao-ch-head{border-bottom:1px solid #ddd;padding-bottom:6px;margin-bottom:10px}.ao-ch-head h2{margin:0 0 3px;font-size:17px;color:#111}
+.ao-ch-head span{font-family:system-ui,sans-serif;font-size:11.5px;color:#666}
+.ao-prose{white-space:pre-wrap;font-size:14px;line-height:1.72;color:#222}
+.ao-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #eee;font-family:system-ui,sans-serif}
+.ao-btn{border:1px solid #bbb;background:#eee;color:#222;padding:5px 11px;border-radius:3px;font-size:12px;font-weight:700}
+.ao-btn:hover{background:#e2e2e2}.ao-kudos[aria-pressed=true]{background:#900;color:#fff;border-color:#900}
+.ao-comments{margin-top:10px;border-top:1px dashed #ccc;padding-top:8px;font-family:system-ui,sans-serif;display:flex;flex-direction:column;gap:8px}
+.ao-comment{background:#f7f5f2;border:1px solid #ddd;padding:8px 10px;font-size:12px}.ao-comment.own{border-left:3px solid #900}
+.ao-c-meta{color:#444;margin-bottom:3px;font-size:11px}.ao-time{color:#777}.ao-comment p{margin:0;line-height:1.48;white-space:pre-wrap}
+
+/* ===== YOUTUBE VIDEO ESSAY (video) ===== */
+body.video{background:#0f0f0f;color:#f1f1f1}
+.video textarea{background:#181818;color:#f1f1f1;border:1px solid #303030}.video [data-submit]{background:#3ea6ff;color:#0f0f0f}
+.yt-top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#0f0f0f;border-bottom:1px solid #272727}
+.yt-brand{display:flex;align-items:center;gap:6px;font:800 14px/1 system-ui}.yt-brand span{background:#ff0033;color:#fff;padding:2px 6px;border-radius:5px;font-size:10px}
+.yt-search{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#1a1a1a;border:1px solid #303030;border-radius:999px;padding:4px 11px;font-size:11.5px;color:#aaa}
+.yt-player{position:relative;height:148px;background:radial-gradient(circle at 25% 25%,rgba(255,60,80,.34),rgba(18,22,32,.96) 70%);display:flex;align-items:center;justify-content:center;padding:14px 18px;border-bottom:1px solid #272727;overflow:hidden}
+.yt-thumb-bg{position:absolute;inset:0;background:repeating-linear-gradient(-45deg,transparent,transparent 14px,rgba(255,255,255,.03) 14px,rgba(255,255,255,.03) 15px)}
+.yt-hook{position:relative;z-index:1;max-width:84%;text-align:center;font:900 17px/1.12 Impact,'Arial Narrow',sans-serif;letter-spacing:.6px;color:#fff;text-shadow:0 3px 16px rgba(0,0,0,.95)}
+.yt-play-circle{position:absolute;z-index:2;bottom:14px;left:12px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.78);border:1px solid rgba(255,255,255,.35);display:grid;place-items:center;font-size:11px;padding-left:2px}
+.yt-dur{position:absolute;right:10px;bottom:14px;background:rgba(0,0,0,.85);padding:2px 6px;border-radius:4px;font:700 10.5px ui-monospace,monospace}
+.yt-scrubber{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.22)}.yt-scrubber-fill{width:64%;height:100%;background:#ff0033}
+.yt-main{padding:11px 12px 18px}
+.yt-main h1{font:700 16px/1.3 system-ui;color:#fff;margin:0 0 10px}
+.yt-ch-row{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.yt-ch-ava,.yt-ava{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#ff4e6a,#6b4cff);color:#fff;font:700 13px/32px system-ui;text-align:center;flex-shrink:0}
+.yt-ava{width:28px;height:28px;font-size:11px;line-height:28px;background:#2a2a2a}
+.yt-ch-meta{flex:1;min-width:0}.yt-ch-meta b{display:block;font-size:13px}.yt-ch-meta span{font-size:11px;color:#aaa}
+.yt-sub-pill{background:#f1f1f1;color:#0f0f0f;padding:5px 12px;border-radius:999px;font-size:11.5px;font-weight:700}
+.yt-desc{background:#212121;border-radius:10px;padding:9px 11px;font-size:12px;color:#ddd;margin-bottom:12px}.yt-desc p{margin:0 0 6px}
+.yt-chapters{display:flex;flex-wrap:wrap;gap:6px}.yt-chapters span{background:#2c2c2c;color:#3ea6ff;padding:2px 7px;border-radius:4px;font:600 10.5px ui-monospace,monospace}
+.yt-sec-head{font:700 13px/1.2 system-ui;margin-bottom:10px;color:#fff}
+.yt-feed{display:flex;flex-direction:column;gap:11px}
+.yt-comment{display:flex;gap:9px}.yt-c-body{flex:1;min-width:0}
+.yt-c-head{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:11.5px;margin-bottom:3px}.yt-time{color:#aaa}
+.yt-pin{background:#272727;color:#ddd;font-size:9.5px;padding:1px 6px;border-radius:4px;font-weight:700}
+.yt-c-ts{display:inline-block;margin-bottom:3px;color:#3ea6ff;font:600 11px ui-monospace,monospace}
+.yt-c-body p{margin:0;font-size:12.5px;line-height:1.45;color:#e5e5e5;white-space:pre-wrap}
+.yt-c-actions{display:flex;gap:8px;margin-top:5px}
+.yt-icon-btn{border:0;background:transparent;color:#aaa;padding:3px 7px;border-radius:999px;font-size:11.5px}.yt-icon-btn:hover,.yt-icon-btn[aria-pressed=true]{background:#272727;color:#fff}
+.yt-replies{margin-top:7px;padding-left:8px;border-left:2px solid #2a2a2a;display:flex;flex-direction:column;gap:5px;font-size:12px;color:#ccc}.yt-reply.own{color:#fff}
 </style></head><body class="${page.format}">${content}<script>
 document.addEventListener('click',function(event){var target=event.target.closest('button');if(!target)return;if(target.dataset.vote){window.spindleSandbox.postMessage({kind:'vote',postId:target.dataset.vote});target.disabled=true;}if(target.hasAttribute('data-submit'))submitComment(target.closest('form'));if(target.dataset.reply){var form=target.closest('article,section').querySelector('form');form.hidden=!form.hidden;if(!form.hidden)form.querySelector('textarea').focus();}});
 function submitComment(form){var input=form.querySelector('textarea');if(!input.value.trim())return;window.spindleSandbox.postMessage({kind:'comment',postId:form.dataset.comment,text:input.value});form.querySelector('[data-submit]').disabled=true;}document.addEventListener('submit',function(event){if(!event.target.dataset.comment)return;event.preventDefault();submitComment(event.target);});
@@ -1105,10 +1277,10 @@ var hudFrame = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http:/
 var CHROME_CSS = `
 /* Shared frosted glass tokens & tactical micro-accents */
 .shell {
-  --glass-surface: linear-gradient(155deg, rgba(16, 18, 25, 0.82), rgba(8, 10, 14, 0.88) 65%, rgba(28, 11, 16, 0.84));
-  --glass-pill: linear-gradient(105deg, rgba(16, 19, 27, 0.80), rgba(16, 19, 27, 0.42) 72%, rgba(255, 88, 102, 0.08));
-  --glass-pill-right: linear-gradient(255deg, rgba(16, 19, 27, 0.80), rgba(16, 19, 27, 0.42) 72%, rgba(255, 88, 102, 0.08));
-  --hud-shadow: 0 22px 54px rgba(0, 0, 0, 0.58), 0 0 24px rgba(255, 88, 102, 0.08);
+  --glass-surface: linear-gradient(155deg, rgba(16, 18, 25, 0.82), rgba(8, 10, 14, 0.88) 65%, rgba(16, 18, 28, 0.86));
+  --glass-pill: linear-gradient(105deg, rgba(16, 19, 27, 0.80), rgba(16, 19, 27, 0.42) 72%, var(--coral-soft));
+  --glass-pill-right: linear-gradient(255deg, rgba(16, 19, 27, 0.80), rgba(16, 19, 27, 0.42) 72%, var(--coral-soft));
+  --hud-shadow: 0 22px 54px rgba(0, 0, 0, 0.58), 0 0 24px var(--coral-soft);
   --hairline: rgba(255, 255, 255, 0.11);
   --coral-hairline: rgba(255, 88, 102, 0.34);
 }
@@ -1465,14 +1637,14 @@ nav button.active {
 .shard.tier-core {
   min-height: 44px;
   padding: 7px 9px;
-  border-color: rgba(255, 88, 102, 0.42);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42), 0 0 14px rgba(255, 88, 102, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  border-color: var(--coral-hairline);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42), 0 0 14px var(--coral-soft), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 .shard.tier-core .shard-ico {
   width: 26px;
   height: 26px;
-  background: rgba(255, 88, 102, 0.16);
-  border-color: rgba(255, 88, 102, 0.55);
+  background: var(--coral-soft);
+  border-color: var(--coral-hairline);
   color: var(--coral-bright);
 }
 .shard.tier-core .shard-label {
@@ -1496,8 +1668,8 @@ nav button.active {
 .shard:hover:enabled {
   transform: translateY(-1px) !important;
   border-color: var(--coral);
-  background: linear-gradient(135deg, rgba(255, 88, 102, 0.18), rgba(16, 19, 27, 0.85));
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 0 18px rgba(255, 88, 102, 0.24);
+  background: linear-gradient(135deg, var(--coral-soft), rgba(16, 19, 27, 0.85));
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 0 18px var(--coral-soft);
   color: #fff;
 }
 .shard:active:enabled { transform: translateY(0) !important; }
@@ -2223,6 +2395,75 @@ var BarlowCondensed_Black_default = "data:font/ttf;base64,AAEAAAASAQAABAAgRFNJRw
 // src/fonts.ts
 var FONT_CSS = `@font-face{font-family:KazzDisplay;src:url("${BarlowCondensed_Black_default}") format("truetype");font-weight:900;font-style:normal;font-display:swap}`;
 
+// src/themes.ts
+var THEMES = {
+  coral: {
+    id: "coral",
+    label: "Obsidian Coral",
+    swatch: "#ff5866",
+    vars: {
+      "--coral": "#ff5866",
+      "--coral-bright": "#ff7c87",
+      "--coral-soft": "rgba(255, 88, 102, 0.14)",
+      "--coral-hairline": "rgba(255, 88, 102, 0.34)",
+      "--glow": "#ff5866",
+      "--ice": "#b6d8ea",
+      "--acid": "#9ad8cc"
+    }
+  },
+  violet: {
+    id: "violet",
+    label: "Twitch Violet",
+    swatch: "#a970ff",
+    vars: {
+      "--coral": "#a970ff",
+      "--coral-bright": "#c8a3ff",
+      "--coral-soft": "rgba(169, 112, 255, 0.16)",
+      "--coral-hairline": "rgba(169, 112, 255, 0.40)",
+      "--glow": "#a970ff",
+      "--ice": "#88e2ff",
+      "--acid": "#9cf6d4"
+    }
+  },
+  ice: {
+    id: "ice",
+    label: "Cryo Matrix",
+    swatch: "#5cd6ff",
+    vars: {
+      "--coral": "#5cd6ff",
+      "--coral-bright": "#98e6ff",
+      "--coral-soft": "rgba(92, 214, 255, 0.15)",
+      "--coral-hairline": "rgba(92, 214, 255, 0.38)",
+      "--glow": "#5cd6ff",
+      "--ice": "#eef8ff",
+      "--acid": "#9ad8cc"
+    }
+  },
+  amber: {
+    id: "amber",
+    label: "Terminal Amber",
+    swatch: "#ffb03a",
+    vars: {
+      "--coral": "#ffb03a",
+      "--coral-bright": "#ffd07b",
+      "--coral-soft": "rgba(255, 176, 58, 0.16)",
+      "--coral-hairline": "rgba(255, 176, 58, 0.38)",
+      "--glow": "#ffb03a",
+      "--ice": "#a8e8c8",
+      "--acid": "#ffe28a"
+    }
+  }
+};
+var THEME_LIST = [THEMES.coral, THEMES.violet, THEMES.ice, THEMES.amber];
+function applyThemeVars(target, theme = "coral") {
+  const style = target && "style" in target ? target.style : undefined;
+  if (!style)
+    return;
+  const spec = THEMES[theme] || THEMES.coral;
+  for (const [key, value] of Object.entries(spec.vars))
+    style.setProperty(key, value);
+}
+
 // src/message-targeting.ts
 function messageInView(dom) {
   const viewport = window.visualViewport;
@@ -2485,7 +2726,7 @@ function commentary(ctx, anchor, options) {
   Object.assign(portal.style, { position: "fixed", zIndex: "2147482900", width: "min(280px, calc(100vw - 16px))", pointerEvents: "auto" });
   document.body.append(portal);
   const root = portal.attachShadow({ mode: "open" });
-  root.innerHTML = `<style>:host{font:500 13.5px/1.48 system-ui,-apple-system,sans-serif;color:#eef2f7}*{box-sizing:border-box}.speech{position:relative;padding:11px 34px 11px 13px;background:linear-gradient(150deg,rgba(16,18,25,.90),rgba(8,10,14,.94));border:1px solid rgba(255,88,102,.42);border-left:3px solid #ff5866;box-shadow:0 12px 30px rgba(0,0,0,.55),0 0 18px rgba(255,88,102,.12);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:11px;overflow-wrap:anywhere}.speech:after{content:'';position:absolute;bottom:-7px;left:var(--tail,24px);width:12px;height:12px;background:rgba(10,12,17,.94);border-right:1px solid rgba(255,88,102,.42);border-bottom:1px solid rgba(255,88,102,.42);transform:rotate(45deg)}:host([data-below]) .speech:after{bottom:auto;top:-7px;transform:rotate(225deg)}small{display:block;font:700 9.5px ui-monospace,Consolas,monospace;letter-spacing:.09em;color:#ff7c87;margin-bottom:4px}button{position:absolute;right:2px;top:2px;width:28px;height:30px;border:0;background:none;color:#939ead;font-size:19px;border-radius:7px;cursor:pointer}button:hover{color:#fff;background:rgba(255,88,102,.16)}button:focus-visible{outline:2px solid #ff5866;outline-offset:-2px}</style><div class="speech"><small>KAZZ</small><span role="status" aria-live="polite"></span><button aria-label="Dismiss Kazz commentary">×</button></div>`;
+  root.innerHTML = `<style>:host{font:500 13.5px/1.48 system-ui,-apple-system,sans-serif;color:#eef2f7}*{box-sizing:border-box}.speech{position:relative;padding:11px 34px 11px 13px;background:linear-gradient(150deg,rgba(16,18,25,.90),rgba(8,10,14,.94));border:1px solid var(--coral-hairline,rgba(255,88,102,.42));border-left:3px solid var(--coral,#ff5866);box-shadow:0 12px 30px rgba(0,0,0,.55),0 0 18px var(--coral-soft,rgba(255,88,102,.12));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:11px;overflow-wrap:anywhere}.speech:after{content:'';position:absolute;bottom:-7px;left:var(--tail,24px);width:12px;height:12px;background:rgba(10,12,17,.94);border-right:1px solid rgba(255,88,102,.42);border-bottom:1px solid rgba(255,88,102,.42);transform:rotate(45deg)}:host([data-below]) .speech:after{bottom:auto;top:-7px;transform:rotate(225deg)}small{display:block;font:700 9.5px ui-monospace,Consolas,monospace;letter-spacing:.09em;color:var(--coral-bright,#ff7c87);margin-bottom:4px}button{position:absolute;right:2px;top:2px;width:28px;height:30px;border:0;background:none;color:#939ead;font-size:19px;border-radius:7px;cursor:pointer}button:hover{color:#fff;background:var(--coral-soft,rgba(255,88,102,.16))}button:focus-visible{outline:2px solid var(--coral,#ff5866);outline-offset:-2px}</style><div class="speech"><small>KAZZ</small><span role="status" aria-live="polite"></span><button aria-label="Dismiss Kazz commentary">×</button></div>`;
   const text = root.querySelector("span");
   let epoch = 0, timer, expiry, animation = 0, destroyed = false;
   let line = "", muted = false, displayedAt = 0, duration = DEFAULTS.commentaryDuration;
@@ -2959,7 +3200,7 @@ function selectionPrompt(dom, options) {
   document.body.append(portal);
   portal.hidden = true;
   const root = portal.attachShadow({ mode: "open" });
-  root.innerHTML = `<style>:host{color:#eef2f7;font:13px/1.5 system-ui,-apple-system,sans-serif;color-scheme:dark}*{box-sizing:border-box}[hidden]{display:none!important}form{margin:0;padding:12px;background:linear-gradient(155deg,rgba(16,18,25,.90),rgba(8,10,14,.95));border:1px solid rgba(255,88,102,.42);border-left:3px solid #ff5866;box-shadow:0 16px 40px rgba(0,0,0,.6),0 0 20px rgba(255,88,102,.12);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:11px}header{display:flex;align-items:center;gap:8px;font:700 10.5px ui-monospace,Consolas,monospace;letter-spacing:.08em;color:#ff7c87}header button{margin-left:auto;min-height:28px;width:28px;padding:0;font-size:17px;border:0;background:transparent;color:#939ead}header button:hover:enabled{color:#fff;background:rgba(255,88,102,.16);box-shadow:none}button,input{font:inherit;border:1px solid rgba(255,255,255,.14);border-radius:8px;color:#eef2f7;background:rgba(14,17,25,.75);min-height:36px;padding:7px 11px}button{cursor:pointer;font-weight:600;transition:background .15s,border-color .15s}button:disabled{opacity:.45;cursor:not-allowed}input{width:100%;font-size:16px;margin:8px 0 10px;background:rgba(7,8,12,.75)}input:focus{border-color:#ff5866}label{display:block;margin-top:6px;font-size:12px;color:#dbe2ec}button:hover:enabled{border-color:#ff5866;background:rgba(255,88,102,.14)}button:focus-visible,input:focus-visible{outline:2px solid #ff5866;outline-offset:2px}.quote{font-size:11px;color:#939ead;overflow:hidden;max-height:3em;overflow-wrap:anywhere;margin:6px 0;padding-left:8px;border-left:2px solid rgba(182,216,234,.4)}.actions{display:flex;gap:7px;flex-wrap:wrap}.apply{background:#ff5866;border-color:#ff5866;color:#090a0e;font-weight:750}.apply:hover:enabled{background:#ff7c87;border-color:#ff7c87;color:#090a0e}.feedback{margin-top:8px;font-size:11.5px;color:#b6d8ea}.feedback.error{color:#ff9ba3}</style><form aria-label="Edit highlighted text"><header>✂ KAZZ // JUST THIS BIT<button type="button" class="close" aria-label="Close selection editor">×</button></header><div class="quote"></div><label for="selection-direction">What should change?</label><input id="selection-direction" maxlength="8000" placeholder="Shorter? Different POV? Spit it out…" autocomplete="off"><div class="actions"><button class="apply" type="submit" disabled>Edit selection</button><button class="more" type="button" disabled>More options ↗</button><button class="undo" type="button" hidden>Undo edit</button></div><div class="feedback" role="status" aria-live="polite"></div></form>`;
+  root.innerHTML = `<style>:host{color:#eef2f7;font:13px/1.5 system-ui,-apple-system,sans-serif;color-scheme:dark}*{box-sizing:border-box}[hidden]{display:none!important}form{margin:0;padding:12px;background:linear-gradient(155deg,rgba(16,18,25,.90),rgba(8,10,14,.95));border:1px solid var(--coral-hairline,rgba(255,88,102,.42));border-left:3px solid var(--coral,#ff5866);box-shadow:0 16px 40px rgba(0,0,0,.6),0 0 20px var(--coral-soft,rgba(255,88,102,.12));backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:11px}header{display:flex;align-items:center;gap:8px;font:700 10.5px ui-monospace,Consolas,monospace;letter-spacing:.08em;color:var(--coral-bright,#ff7c87)}header button{margin-left:auto;min-height:28px;width:28px;padding:0;font-size:17px;border:0;background:transparent;color:#939ead}header button:hover:enabled{color:#fff;background:var(--coral-soft,rgba(255,88,102,.16));box-shadow:none}button,input{font:inherit;border:1px solid rgba(255,255,255,.14);border-radius:8px;color:#eef2f7;background:rgba(14,17,25,.75);min-height:36px;padding:7px 11px}button{cursor:pointer;font-weight:600;transition:background .15s,border-color .15s}button:disabled{opacity:.45;cursor:not-allowed}input{width:100%;font-size:16px;margin:8px 0 10px;background:rgba(7,8,12,.75)}input:focus{border-color:var(--coral,#ff5866)}label{display:block;margin-top:6px;font-size:12px;color:#dbe2ec}button:hover:enabled{border-color:var(--coral,#ff5866);background:var(--coral-soft,rgba(255,88,102,.14))}button:focus-visible,input:focus-visible{outline:2px solid var(--coral,#ff5866);outline-offset:2px}.quote{font-size:11px;color:#939ead;overflow:hidden;max-height:3em;overflow-wrap:anywhere;margin:6px 0;padding-left:8px;border-left:2px solid rgba(182,216,234,.4)}.actions{display:flex;gap:7px;flex-wrap:wrap}.apply{background:var(--coral,#ff5866);border-color:var(--coral,#ff5866);color:#090a0e;font-weight:750}.apply:hover:enabled{background:var(--coral-bright,#ff7c87);border-color:var(--coral-bright,#ff7c87);color:#090a0e}.feedback{margin-top:8px;font-size:11.5px;color:var(--ice,#b6d8ea)}.feedback.error{color:#ff9ba3}</style><form aria-label="Edit highlighted text"><header>✂ KAZZ // JUST THIS BIT<button type="button" class="close" aria-label="Close selection editor">×</button></header><div class="quote"></div><label for="selection-direction">What should change?</label><input id="selection-direction" maxlength="8000" placeholder="Shorter? Different POV? Spit it out…" autocomplete="off"><div class="actions"><button class="apply" type="submit" disabled>Edit selection</button><button class="more" type="button" disabled>More options ↗</button><button class="undo" type="button" hidden>Undo edit</button></div><div class="feedback" role="status" aria-live="polite"></div></form>`;
   const input = root.querySelector("input"), apply = root.querySelector(".apply"), more = root.querySelector(".more"), undo = root.querySelector(".undo"), feedback = root.querySelector(".feedback");
   let sequence = 0, timer, selected;
   let message, range, undoId = "", working = false, dismissed = "";
@@ -3309,8 +3550,8 @@ var TWITCH_CSS = `
 .twitch-header {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 9px;
+  gap: 5px;
+  padding: 6px 8px;
   background: rgba(24, 24, 32, 0.90);
   border-bottom: 1px solid rgba(145, 71, 255, 0.28);
   cursor: grab;
@@ -3322,12 +3563,13 @@ var TWITCH_CSS = `
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 6px;
+  padding: 2px 5px;
   border-radius: 4px;
   background: #eb0400;
   color: #fff;
-  font: 800 9px/1.1 var(--mono);
-  letter-spacing: .06em;
+  font: 800 8.5px/1.1 var(--mono);
+  letter-spacing: .05em;
+  flex-shrink: 0;
 }
 .twitch-live.paused { background: #3f4450; color: #c7cdd6; }
 .twitch-live i {
@@ -3339,16 +3581,20 @@ var TWITCH_CSS = `
 }
 .twitch-live:not(.paused) i { animation: pulse 1.3s ease-in-out infinite; }
 .twitch-title {
-  font: 700 10.5px/1 var(--mono);
-  letter-spacing: .06em;
+  font: 700 10px/1 var(--mono);
+  letter-spacing: .04em;
   color: #dedee3;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 .twitch-viewers {
   margin-right: auto;
-  font: 600 10px/1 var(--mono);
+  font: 600 9.5px/1 var(--mono);
   color: #bf94ff;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .twitch-head-btns {
   display: flex;
@@ -3357,15 +3603,15 @@ var TWITCH_CSS = `
   flex-shrink: 0;
 }
 .twitch-head-btns button {
-  min-height: 24px;
-  width: 24px;
-  height: 24px;
+  min-height: 22px;
+  width: 22px;
+  height: 22px;
   padding: 0;
   border-radius: 6px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.05);
   color: #efeff1;
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1;
 }
 .twitch-head-btns button:hover:enabled {
@@ -3459,6 +3705,132 @@ var TWITCH_CSS = `
   font-weight: 700;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
 }
+
+.twitch-jump:hover:enabled { background: rgba(145, 71, 255, 0.25); }
+
+/* Stream Pack: Live Predictions */
+.twitch-pred-slot {
+  flex-shrink: 0;
+  padding: 6px 9px;
+  background: linear-gradient(180deg, rgba(35, 22, 62, 0.94), rgba(19, 17, 30, 0.95));
+  border-bottom: 1px solid rgba(145, 71, 255, 0.36);
+  font-size: 11px;
+  animation: tw-in .18s ease-out;
+}
+.twitch-pred-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 4px;
+}
+.twitch-pred-pill {
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(145, 71, 255, 0.3);
+  border: 1px solid rgba(191, 148, 255, 0.45);
+  color: #e6d6ff;
+  font: 800 8.5px/1.2 var(--mono);
+  letter-spacing: .05em;
+}
+.twitch-pred-pill.yes { background: rgba(0, 245, 147, 0.2); border-color: #00f593; color: #8dffcd; }
+.twitch-pred-pill.no { background: rgba(255, 88, 102, 0.22); border-color: #ff5866; color: #ff9da6; }
+.twitch-pred-pool { margin-left: auto; font: 600 9.5px var(--mono); color: #bf94ff; }
+.twitch-pred-q { font-weight: 700; color: #fff; line-height: 1.3; margin-bottom: 5px; }
+.twitch-pred-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 88, 102, 0.52);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.twitch-pred-bar > div { height: 100%; background: linear-gradient(90deg, #56b4ff, #9147ff); transition: width .25s; }
+.twitch-pred-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 3px;
+  font: 600 9.5px/1.2 var(--mono);
+  color: #b6d8ea;
+}
+.twitch-pred-labels span:last-child { color: #ff9da6; }
+.twitch-pred-note { margin-top: 4px; color: #8dffcd; font: 600 10px/1.3 system-ui, sans-serif; }
+.twitch-pred-act { display: flex; gap: 3px; }
+.twitch-pred-act button {
+  min-height: 18px;
+  padding: 1px 5px;
+  font: 700 9px/1 var(--mono);
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #dedee3;
+}
+.twitch-pred-act button:hover:enabled { border-color: #bf94ff; color: #fff; box-shadow: none; }
+
+/* Stream Pack: Alert Toasts */
+.twitch-alert-slot {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 8px;
+  z-index: 4;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 198, 72, 0.68);
+  background: linear-gradient(135deg, rgba(46, 20, 74, 0.96), rgba(20, 14, 30, 0.96));
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65), 0 0 16px rgba(255, 198, 72, 0.2);
+  font-size: 11px;
+  animation: tw-in .2s ease-out;
+  pointer-events: auto;
+}
+.twitch-alert-head { display: flex; align-items: center; gap: 5px; font-weight: 800; color: #ffd470; font-size: 10.5px; }
+.twitch-alert-body { margin-top: 2px; color: #f4f2ff; line-height: 1.35; }
+
+/* Stream Pack: Mini Kazz VTuber PiP Cam */
+.twitch-vtuber {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 3;
+  max-width: 196px;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 88, 102, 0.45);
+  background: linear-gradient(155deg, rgba(16, 16, 24, 0.92), rgba(10, 11, 16, 0.94));
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+  pointer-events: auto;
+}
+.twitch-vtuber.collapsed { padding: 3px; border-radius: 999px; }
+.twitch-vtuber.collapsed .twitch-vtuber-copy { display: none; }
+.twitch-vtuber-cam {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 88, 102, 0.55);
+  background: radial-gradient(circle, rgba(255, 88, 102, 0.25), rgba(8, 10, 16, 0.95));
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.twitch-vtuber.collapsed .twitch-vtuber-cam { border-radius: 50%; width: 30px; height: 30px; }
+.twitch-log-wrap.has-vtuber .twitch-log { padding-bottom: 48px; }
+.twitch-vtuber-cam img { width: 100%; height: 100%; object-fit: cover; transform: scale(2.15); transform-origin: 50% 24%; display: block; }
+.twitch-vtuber-cam i {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #00f593;
+  box-shadow: 0 0 6px #00f593;
+}
+.twitch-vtuber-copy { min-width: 0; font-size: 10.5px; line-height: 1.3; color: #eef2f7; }
+.twitch-vtuber-copy b { display: block; font: 800 8.5px/1.1 var(--mono); color: #ff7c87; letter-spacing: .06em; margin-bottom: 2px; }
+.twitch-vtuber-copy span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 .twitch-foot {
   flex-shrink: 0;
@@ -3588,8 +3960,14 @@ function createTwitchController(options) {
         <button class="twitch-open" type="button" aria-label="Open KazzWare menu" title="Open KazzWare">◱</button>
       </div>
     </header>
+    <div class="twitch-pred-slot" hidden></div>
     <div class="twitch-log-wrap">
+      <div class="twitch-alert-slot" hidden></div>
       <div class="twitch-log" role="log" aria-label="Live Twitch reactions"></div>
+      <div class="twitch-vtuber" hidden>
+        <div class="twitch-vtuber-copy"><b>KAZZ CAM</b><span>Vibing in stream…</span></div>
+        <button class="twitch-vtuber-cam" type="button" title="Toggle Kazz PiP caption">${options.vtuberAvatar ? `<img src="${escapeHTML(options.vtuberAvatar)}" alt="Kazz VTuber cam" draggable="false">` : ""}<i></i></button>
+      </div>
       <button class="twitch-jump" type="button" hidden>New messages ↓</button>
     </div>
     <footer class="twitch-foot">
@@ -3603,6 +3981,11 @@ function createTwitchController(options) {
       </div>
     </footer>`;
   const header = screen.querySelector(".twitch-header");
+  const predSlot = screen.querySelector(".twitch-pred-slot");
+  const alertSlot = screen.querySelector(".twitch-alert-slot");
+  const vtuberEl = screen.querySelector(".twitch-vtuber");
+  const vtuberCopy = screen.querySelector(".twitch-vtuber-copy span");
+  const vtuberBtn = screen.querySelector(".twitch-vtuber-cam");
   const liveBadge = screen.querySelector(".twitch-live");
   const viewersEl = screen.querySelector(".twitch-viewers");
   const pauseBtn = screen.querySelector(".twitch-pause");
@@ -3619,10 +4002,15 @@ function createTwitchController(options) {
   let viewers = 1240;
   let displayed = [];
   let dripQueue = [];
+  let prediction = null;
+  let vtuberLine = "";
+  let vtuberCollapsed = false;
   const seen = new Set;
+  const seenAlerts = new Set;
   let pollTimer;
   let dripTimer;
   let eventTimer;
+  let alertTimer;
   let clockTimer;
   let nextWaveAt = 0;
   let lastSize;
@@ -3680,7 +4068,7 @@ function createTwitchController(options) {
     jumpBtn.hidden = true;
   });
   function updateMeta() {
-    viewersEl.textContent = `${formatViewers(viewers)} watching`;
+    viewersEl.textContent = `\uD83D\uDC41 ${formatViewers(viewers)}`;
     liveBadge.classList.toggle("paused", paused || !hasConnection());
     liveBadge.innerHTML = `<i></i>${paused ? "PAUSED" : hasConnection() ? "LIVE" : "OFFLINE"}`;
     pauseBtn.textContent = paused ? "▶" : "⏸";
@@ -3704,10 +4092,77 @@ function createTwitchController(options) {
     dripTimer = undefined;
     clearTimeout(eventTimer);
     eventTimer = undefined;
+    clearTimeout(alertTimer);
+    alertTimer = undefined;
     clearInterval(clockTimer);
     clockTimer = undefined;
     nextWaveAt = 0;
   }
+  function renderPrediction() {
+    const s = options.settings();
+    if (!s?.twitchPredictions || !prediction) {
+      predSlot.hidden = true;
+      predSlot.innerHTML = "";
+      return;
+    }
+    predSlot.hidden = false;
+    const settled = prediction.status !== "open";
+    const badgeCls = settled ? ` ${prediction.status}` : "";
+    const badgeText = prediction.status === "yes" ? `WON: ${prediction.yesLabel}` : prediction.status === "no" ? `WON: ${prediction.noLabel}` : "PREDICTION";
+    predSlot.innerHTML = `
+      <div class="twitch-pred-top">
+        <span class="twitch-pred-pill${badgeCls}">${escapeHTML(badgeText)}</span>
+        <span class="twitch-pred-pool">${formatViewers(prediction.pool)} pts</span>
+        <div class="twitch-pred-act">
+          ${settled ? "" : '<button type="button" data-pred="yes" title="Settle option 1">✓1</button><button type="button" data-pred="no" title="Settle option 2">✓2</button>'}
+          <button type="button" data-pred="clear" title="Close prediction">×</button>
+        </div>
+      </div>
+      <div class="twitch-pred-q">${escapeHTML(prediction.question)}</div>
+      <div class="twitch-pred-bar"><div style="width:${prediction.yesPct}%"></div></div>
+      <div class="twitch-pred-labels"><span>${escapeHTML(prediction.yesLabel)} ${prediction.yesPct}%</span><span>${100 - prediction.yesPct}% ${escapeHTML(prediction.noLabel)}</span></div>
+      ${prediction.resolutionNote ? `<div class="twitch-pred-note">${escapeHTML(prediction.resolutionNote)}</div>` : ""}`;
+  }
+  function showAlert(alert) {
+    const s = options.settings();
+    if (!s?.twitchAlerts || !alert || seenAlerts.has(alert.id))
+      return;
+    seenAlerts.add(alert.id);
+    if (seenAlerts.size > 40)
+      seenAlerts.delete(seenAlerts.values().next().value);
+    clearTimeout(alertTimer);
+    const badge = alert.kind === "gift" ? "\uD83C\uDF81" : alert.kind === "sub" ? "★" : "\uD83D\uDC8E";
+    alertSlot.innerHTML = `<div class="twitch-alert-head">${badge} ${escapeHTML(alert.author)} · ${escapeHTML(alert.amount)}</div><div class="twitch-alert-body">${escapeHTML(alert.text)}</div>`;
+    alertSlot.hidden = false;
+    alertTimer = setTimeout(() => {
+      alertSlot.hidden = true;
+    }, 6200);
+  }
+  function renderVtuber() {
+    const s = options.settings();
+    const show = !!s?.twitchVtuber && isEnabled() && (!!vtuberLine || hasConnection());
+    vtuberEl.hidden = !show;
+    vtuberEl.classList.toggle("collapsed", vtuberCollapsed);
+    screen.querySelector(".twitch-log-wrap")?.classList.toggle("has-vtuber", show);
+    if (show)
+      vtuberCopy.textContent = vtuberLine || "Chat is unhinged tonight…";
+  }
+  predSlot.addEventListener("click", async (ev) => {
+    const btn = ev.target.closest("[data-pred]");
+    if (!btn || destroyed)
+      return;
+    try {
+      const next = await options.rpc("twitchResolvePrediction", { status: btn.dataset.pred });
+      prediction = next;
+      renderPrediction();
+    } catch (err) {
+      options.error(err.message);
+    }
+  });
+  vtuberBtn.addEventListener("click", () => {
+    vtuberCollapsed = !vtuberCollapsed;
+    renderVtuber();
+  });
   function appendMessage(msg) {
     if (seen.has(msg.id))
       return;
@@ -3769,6 +4224,16 @@ function createTwitchController(options) {
       if (destroyed || requestEpoch !== epoch || !result)
         return;
       viewers = result.viewers;
+      if (result.prediction !== undefined) {
+        prediction = result.prediction;
+        renderPrediction();
+      }
+      if (result.vtuberLine !== undefined) {
+        vtuberLine = result.vtuberLine;
+        renderVtuber();
+      }
+      if (result.alert)
+        showAlert(result.alert);
       if (reason === "manual" && result.messages.length) {
         appendMessage(result.messages[0]);
         dripQueue.push(...result.messages.slice(1));
@@ -3804,7 +4269,11 @@ function createTwitchController(options) {
   }
   function sync(view) {
     const enabled = !!view?.state.settings.twitchEnabled && options.hasChat();
-    petButton.hidden = enabled;
+    const mode = view?.state.settings.widgetMode ?? (enabled ? "twitch" : "mascot");
+    if (enabled)
+      petButton.hidden = true;
+    else if (mode === "mascot")
+      petButton.hidden = false;
     screen.hidden = !enabled;
     if (!enabled) {
       ++epoch;
@@ -3813,12 +4282,15 @@ function createTwitchController(options) {
       inFlight = false;
       pendingBurst = false;
       lastSize = undefined;
+      alertSlot.hidden = true;
       options.rpc("cancelTwitch").catch(() => {});
       return;
     }
     if (view) {
       lastSize = { width: view.state.settings.twitchWidth, height: view.state.settings.twitchHeight };
       viewers = view.state.twitchViewers ?? viewers;
+      prediction = view.state.twitchPrediction ?? null;
+      vtuberLine = view.state.twitchVtuberLine ?? "";
       if (!view.state.twitchMessages.length && displayed.length && !dripQueue.length) {
         displayed = [];
         seen.clear();
@@ -3833,6 +4305,8 @@ function createTwitchController(options) {
       }
     }
     syncSize();
+    renderPrediction();
+    renderVtuber();
     renderLog();
     updateMeta();
     if (!paused && hasConnection() && options.visible() && !document.hidden) {
@@ -3939,6 +4413,7 @@ function createTwitchController(options) {
 }
 function renderTwitchTab(body, ui, draft, onDraft, actions) {
   const s = { ...ui.view().state.settings, ...draft };
+  const mode = draft.widgetMode ?? (draft.twitchEnabled === true ? "twitch" : draft.twitchEnabled === false && s.widgetMode === "twitch" ? "mascot" : s.widgetMode);
   const messages = actions.liveMessages();
   const moodList = [
     ["chaotic", "Chaotic"],
@@ -3951,46 +4426,108 @@ function renderTwitchTab(body, ui, draft, onDraft, actions) {
     [300, 360, "Medium"],
     [360, 440, "Large"]
   ];
-  body.innerHTML = `<div class="section-head"><div><div class="eyebrow">STREAM OVERLAY</div><h2>Twitch chat</h2></div><span class="badge">${s.twitchEnabled ? "LIVE WIDGET" : "OFF"}</span></div>
+  const widgetModes = [
+    ["mascot", "Mascot"],
+    ["twitch", "Twitch"],
+    ["phone", "KazzPhone"],
+    ["ost", "Scene OST"],
+    ["rpg", "RPG HUD"]
+  ];
+  body.innerHTML = `<div class="section-head"><div><div class="eyebrow">SCREEN & STREAM OVERLAY</div><h2>Twitch & Live Screens</h2></div><span class="badge">${escapeHTML(mode.toUpperCase())}</span></div>
     <form class="feature-form twitch-form">
-      <label class="check feature-toggle"><span>Replace Kazz widget with Twitch chat</span><input class="twitch-enabled" type="checkbox" role="switch" ${s.twitchEnabled ? "checked" : ""}></label>
-      <p class="muted" style="font-size:12px">Swaps Kazz’s floating mascot for a live Twitch chat screen reacting to your roleplay in real time.</p>
+      <div class="tier-card" style="margin-top:0">
+        <fieldset style="margin:0"><legend>Floating widget mode (replaces Kazz launcher)</legend><div class="segments">${widgetModes.map(([key, label]) => `<button type="button" data-wmode="${key}" aria-pressed="${mode === key}">${label}</button>`).join("")}</div></fieldset>
+        <label class="check feature-toggle" style="margin:10px 0 0"><span>Replace Kazz widget with Twitch chat</span><input class="twitch-enabled" type="checkbox" role="switch" ${mode === "twitch" ? "checked" : ""}></label>
+      </div>
       <div class="tier-card">
         <label class="field" style="margin-top:0">Update every <output class="twitch-interval-value">${s.twitchInterval}</output> seconds<input class="twitch-interval" type="range" min="5" max="180" step="1" value="${s.twitchInterval}"></label>
         <div class="segments twitch-interval-presets" aria-label="Interval presets">${[[5, "5s"], [15, "15s"], [30, "30s"], [60, "60s"]].map(([sec, label]) => `<button type="button" data-tw-sec="${sec}" aria-pressed="${s.twitchInterval === sec}">${label}</button>`).join("")}</div>
         <label class="check" style="margin:12px 0 2px"><input class="twitch-on-message" type="checkbox" role="switch" ${s.twitchTriggerOnMessage ? "checked" : ""}>React immediately to new roleplay messages</label>
       </div>
       <details class="tweak-group">
-        <summary>Stream vibe & screen size</summary>
-        <fieldset style="margin-top:4px"><legend>Chat vibe</legend><div class="segments">${moodList.map(([key, label]) => `<button type="button" data-tw-mood="${key}" aria-pressed="${s.twitchMood === key}">${label}</button>`).join("")}</div></fieldset>
-        <fieldset style="margin-bottom:6px"><legend>Screen widget size</legend><div class="segments">${sizePresets.map(([w, h, label]) => `<button type="button" data-tw-w="${w}" data-tw-h="${h}" aria-pressed="${s.twitchWidth === w && s.twitchHeight === h}">${label}</button>`).join("")}</div><small>Drag the screen widget’s header to move or bottom-right corner to resize freely.</small></fieldset>
+        <summary>Stream Pack, vibe & screen modes</summary>
+        <label class="check"><input class="twitch-preds" type="checkbox" ${s.twitchPredictions ? "checked" : ""}>Channel point predictions (live bets)</label>
+        <label class="check"><input class="twitch-alerts" type="checkbox" ${s.twitchAlerts ? "checked" : ""}>Bit cheers & gifted sub alerts</label>
+        <label class="check"><input class="twitch-vtuber" type="checkbox" ${s.twitchVtuber ? "checked" : ""}>Kazz VTuber PiP cam corner</label>
+        <label class="check"><input class="twitch-comm" type="checkbox" ${s.twitchToCommentary ? "checked" : ""}>Let Kazz Commentary roast Twitch viewers</label>
+        <fieldset style="margin-top:6px"><legend>Chat vibe</legend><div class="segments">${moodList.map(([key, label]) => `<button type="button" data-tw-mood="${key}" aria-pressed="${s.twitchMood === key}">${label}</button>`).join("")}</div></fieldset>
+        <fieldset style="margin-top:6px"><legend>KazzPhone backstage texts</legend>
+          <label class="field" style="margin:4px 0 8px">Backstage cadence (sec)<input class="phone-interval" type="number" min="10" max="300" value="${s.phoneInterval}"></label>
+          <label class="check" style="margin:4px 0"><input class="phone-trigger" type="checkbox" ${s.phoneTriggerOnMessage ? "checked" : ""}>Text backstage on new RP turns</label>
+        </fieldset>
+        <fieldset style="margin-top:6px"><legend>OST & RPG automation</legend>
+          <label class="check" style="margin:4px 0"><input class="ost-auto" type="checkbox" ${s.ostAutoUpdate ? "checked" : ""}>Auto-refresh Scene OST on RP turns</label>
+          <label class="check" style="margin:4px 0"><input class="rpg-auto" type="checkbox" ${s.rpgAutoUpdate ? "checked" : ""}>Auto-refresh RPG HUD meters on RP turns</label>
+        </fieldset>
+        <fieldset style="margin-bottom:6px"><legend>Screen widget size</legend><div class="segments">${sizePresets.map(([w, h, label]) => `<button type="button" data-tw-w="${w}" data-tw-h="${h}" aria-pressed="${s.twitchWidth === w && s.twitchHeight === h}">${label}</button>`).join("")}</div><small>Drag any screen widget’s header to move or bottom-right corner to resize freely.</small></fieldset>
       </details>
-      <div class="row" style="margin-top:12px"><button class="primary save-twitch" type="submit" data-mutate>Save preferences</button><button type="button" class="twitch-burst" ${s.twitchEnabled ? "" : "disabled"}>React now</button><button type="button" class="quiet-btn twitch-clear" data-mutate>Clear chat</button></div>
+      <div class="row" style="margin-top:12px"><button class="primary save-twitch" type="submit" data-mutate>Save preferences</button><button type="button" class="twitch-burst" ${mode === "mascot" ? "disabled" : ""}>Refresh active</button><button type="button" class="quiet-btn twitch-clear" data-mutate>Clear chat</button></div>
     </form>
     <div class="twitch-preview-box">
       <div class="twitch-preview-head"><span>STREAM LOG PREVIEW</span><span>${messages.length} lines</span></div>
-      <div class="twitch-preview-feed">${messages.slice(-12).map(renderTwitchMessageHTML).join("") || '<span class="muted">No stream chat yet. Enable the widget and close this menu (or tap React now).</span>'}</div>
+      <div class="twitch-preview-feed">${messages.slice(-12).map(renderTwitchMessageHTML).join("") || '<span class="muted">No stream chat yet. Choose a live screen above and close this menu (or tap Refresh active).</span>'}</div>
     </div>`;
+  let nextMode = mode;
   let mood = s.twitchMood;
   let { twitchWidth: width, twitchHeight: height } = s;
   const intervalInput = body.querySelector(".twitch-interval");
   const intervalOut = body.querySelector(".twitch-interval-value");
-  const read = () => ({
-    twitchEnabled: body.querySelector(".twitch-enabled").checked,
-    twitchInterval: Number(intervalInput.value),
-    twitchTriggerOnMessage: body.querySelector(".twitch-on-message").checked,
-    twitchMood: mood,
-    twitchWidth: width,
-    twitchHeight: height
-  });
+  const twitchToggle = body.querySelector(".twitch-enabled");
+  const burstBtn = body.querySelector(".twitch-burst");
+  const syncModeUI = () => {
+    twitchToggle.checked = nextMode === "twitch";
+    burstBtn.disabled = nextMode === "mascot";
+    body.querySelectorAll("[data-wmode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wmode === nextMode)));
+    const badge = body.querySelector(".section-head .badge");
+    if (badge)
+      badge.textContent = nextMode.toUpperCase();
+  };
+  const resolvedMode = () => {
+    if (twitchToggle.checked && nextMode === "mascot")
+      return "twitch";
+    if (!twitchToggle.checked && nextMode === "twitch")
+      return "mascot";
+    return nextMode;
+  };
+  const read = () => {
+    const modeNow = resolvedMode();
+    return {
+      widgetMode: modeNow,
+      twitchEnabled: modeNow === "twitch",
+      twitchInterval: Number(intervalInput.value),
+      twitchTriggerOnMessage: body.querySelector(".twitch-on-message").checked,
+      twitchMood: mood,
+      twitchPredictions: body.querySelector(".twitch-preds").checked,
+      twitchAlerts: body.querySelector(".twitch-alerts").checked,
+      twitchVtuber: body.querySelector(".twitch-vtuber").checked,
+      twitchToCommentary: body.querySelector(".twitch-comm").checked,
+      phoneInterval: Number(body.querySelector(".phone-interval").value),
+      phoneTriggerOnMessage: body.querySelector(".phone-trigger").checked,
+      ostAutoUpdate: body.querySelector(".ost-auto").checked,
+      rpgAutoUpdate: body.querySelector(".rpg-auto").checked,
+      twitchWidth: width,
+      twitchHeight: height
+    };
+  };
   intervalInput.addEventListener("input", () => {
     const val = Number(intervalInput.value);
     intervalOut.textContent = String(val);
     body.querySelectorAll("[data-tw-sec]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.twSec) === val)));
     onDraft(read());
   });
-  body.querySelector(".twitch-enabled").addEventListener("change", () => onDraft(read()));
-  body.querySelector(".twitch-on-message").addEventListener("change", () => onDraft(read()));
+  body.querySelectorAll("[data-wmode]").forEach((btn) => btn.addEventListener("click", () => {
+    nextMode = btn.dataset.wmode;
+    syncModeUI();
+    onDraft(read());
+  }));
+  twitchToggle.addEventListener("change", () => {
+    nextMode = twitchToggle.checked ? "twitch" : "mascot";
+    syncModeUI();
+    onDraft(read());
+  });
+  for (const sel of [".twitch-on-message", ".twitch-preds", ".twitch-alerts", ".twitch-vtuber", ".twitch-comm", ".phone-interval", ".phone-trigger", ".ost-auto", ".rpg-auto"]) {
+    body.querySelector(sel).addEventListener("change", () => onDraft(read()));
+  }
   body.querySelectorAll("[data-tw-sec]").forEach((btn) => btn.addEventListener("click", () => {
     intervalInput.value = btn.dataset.twSec;
     intervalOut.textContent = btn.dataset.twSec;
@@ -4008,16 +4545,1221 @@ function renderTwitchTab(body, ui, draft, onDraft, actions) {
     body.querySelectorAll("[data-tw-w]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
     onDraft(read());
   }));
-  body.querySelector(".twitch-burst").addEventListener("click", actions.burst);
-  body.querySelector(".twitch-clear").addEventListener("click", actions.clear);
+  burstBtn.addEventListener("click", () => actions.burst(nextMode));
+  body.querySelector(".twitch-clear").addEventListener("click", () => actions.clear(nextMode === "phone" ? "phone" : "twitch"));
   body.querySelector("form").addEventListener("submit", (event) => {
     event.preventDefault();
     if (ui.busy())
       return;
     const next = { ...ui.view().state.settings, ...read() };
     onDraft({});
-    ui.run("settings", { settings: next }, next.twitchEnabled ? "Twitch chat widget enabled. Close the menu to watch it live." : "Kazz mascot restored.");
+    const labels = {
+      mascot: "Kazz mascot restored.",
+      twitch: "Twitch chat widget enabled. Close the menu to watch it live.",
+      phone: "KazzPhone backstage chat active.",
+      ost: "Scene OST player active.",
+      rpg: "RPG Scene HUD active."
+    };
+    ui.run("settings", { settings: next }, labels[next.widgetMode]);
   });
+}
+
+// src/ambient-audio.ts
+function createAmbientAudio() {
+  let ctx = null;
+  let master = null;
+  let oscA = null;
+  let oscB = null;
+  let filter = null;
+  let pulseTimer;
+  let playing = false;
+  let currentMood = "atmospheric";
+  let currentBpm = 110;
+  const chordsForMood = (mood) => {
+    const m = mood.toLowerCase();
+    if (/chaos|danger|horror|thrill|dread|panic/.test(m))
+      return [110, 155.56];
+    if (/love|warm|chill|cozy|tender|soft|roman/.test(m))
+      return [130.81, 196];
+    if (/sad|melancholy|ache|rain/.test(m))
+      return [146.83, 174.61];
+    return [123.47, 185];
+  };
+  function pulseNote() {
+    if (!ctx || !master || !filter || !playing)
+      return;
+    const [base] = chordsForMood(currentMood);
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = "triangle";
+    const scale = [2, 2.5, 3, 3.75];
+    const ratio = scale[Math.floor(Math.random() * scale.length)];
+    osc.frequency.value = base * ratio;
+    const now = ctx.currentTime;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(0.045, now + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 1.1);
+    osc.connect(g);
+    g.connect(filter);
+    osc.start(now);
+    osc.stop(now + 1.15);
+  }
+  function applyMood() {
+    if (!ctx || !oscA || !oscB || !filter)
+      return;
+    const [f1, f2] = chordsForMood(currentMood);
+    const now = ctx.currentTime;
+    oscA.frequency.setTargetAtTime(f1, now, 0.4);
+    oscB.frequency.setTargetAtTime(f2, now, 0.4);
+    filter.frequency.setTargetAtTime(/chaos|action|hype/i.test(currentMood) ? 680 : 420, now, 0.5);
+    clearInterval(pulseTimer);
+    const beatMs = Math.max(420, Math.min(2200, Math.round(60 / Math.max(55, Math.min(185, currentBpm)) * 2000)));
+    pulseTimer = setInterval(pulseNote, beatMs);
+  }
+  function start(mood = currentMood, bpm = currentBpm) {
+    currentMood = mood;
+    currentBpm = bpm;
+    const AudioCtor = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (!AudioCtor) {
+      playing = true;
+      return false;
+    }
+    try {
+      if (!ctx)
+        ctx = new AudioCtor;
+      if (ctx.state === "suspended")
+        ctx.resume().catch(() => {});
+      if (!playing) {
+        master = ctx.createGain();
+        master.gain.value = 0.08;
+        filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 440;
+        oscA = ctx.createOscillator();
+        oscB = ctx.createOscillator();
+        oscA.type = "sine";
+        oscB.type = "triangle";
+        const gB = ctx.createGain();
+        gB.gain.value = 0.35;
+        oscA.connect(filter);
+        oscB.connect(gB);
+        gB.connect(filter);
+        filter.connect(master);
+        master.connect(ctx.destination);
+        oscA.start();
+        oscB.start();
+        playing = true;
+      }
+      applyMood();
+      return true;
+    } catch {
+      playing = false;
+      return false;
+    }
+  }
+  function stop() {
+    playing = false;
+    clearInterval(pulseTimer);
+    pulseTimer = undefined;
+    try {
+      oscA?.stop();
+      oscA?.disconnect();
+    } catch {}
+    try {
+      oscB?.stop();
+      oscB?.disconnect();
+    } catch {}
+    try {
+      filter?.disconnect();
+      master?.disconnect();
+    } catch {}
+    oscA = null;
+    oscB = null;
+    filter = null;
+    master = null;
+  }
+  return {
+    start,
+    stop,
+    isPlaying: () => playing,
+    update(mood, bpm) {
+      currentMood = mood;
+      currentBpm = bpm;
+      if (playing && ctx)
+        applyMood();
+    },
+    destroy() {
+      stop();
+      if (ctx) {
+        ctx.close().catch(() => {});
+        ctx = null;
+      }
+    }
+  };
+}
+
+// src/widget-screens.ts
+var WIDGET_SCREENS_CSS = `
+.alt-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 13px;
+  border: 1px solid rgba(182, 216, 234, 0.30);
+  background: linear-gradient(155deg, rgba(14, 16, 24, 0.94), rgba(7, 8, 13, 0.96));
+  backdrop-filter: blur(22px) saturate(1.18);
+  -webkit-backdrop-filter: blur(22px) saturate(1.18);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.65), 0 0 22px var(--coral-soft, rgba(255, 88, 102, 0.16));
+  color: var(--paper, #eef2f7);
+  font: 12.5px/1.44 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  overflow: hidden;
+  pointer-events: auto;
+}
+.alt-screen[hidden] { display: none !important; }
+.alt-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  background: rgba(18, 21, 31, 0.90);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  flex-shrink: 0;
+}
+.alt-tag {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--coral-soft, rgba(255, 88, 102, 0.18));
+  border: 1px solid var(--coral, #ff5866);
+  color: var(--coral-bright, #ff7c87);
+  font: 800 8.5px/1.1 var(--mono);
+  letter-spacing: .06em;
+}
+.alt-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 11px/1.1 var(--mono);
+  letter-spacing: .04em;
+  color: #fff;
+}
+.alt-btns { display: flex; gap: 3px; flex-shrink: 0; }
+.alt-btns button {
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  font-size: 11.5px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #eef2f7;
+}
+.alt-btns button:hover:enabled { border-color: var(--coral, #ff5866); color: #fff; box-shadow: none; }
+.alt-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 9px 10px;
+  scrollbar-width: thin;
+}
+.alt-foot {
+  flex-shrink: 0;
+  padding: 6px 8px 5px;
+  background: rgba(14, 17, 25, 0.90);
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+.alt-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font: 500 9.5px/1.2 var(--mono);
+  color: var(--muted, #939ead);
+}
+.alt-resize {
+  width: 16px;
+  height: 16px;
+  min-height: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted, #939ead);
+  cursor: nwse-resize;
+  touch-action: none;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+
+/* KazzPhone DMs */
+.ph-feed { display: flex; flex-direction: column; gap: 8px; }
+.ph-row { display: flex; gap: 7px; align-items: flex-end; }
+.ph-row.own { flex-direction: row-reverse; }
+.ph-ava {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 800 10px/1 system-ui;
+  color: #090a0e;
+  flex-shrink: 0;
+}
+.ph-bubble {
+  max-width: 82%;
+  padding: 7px 10px;
+  border-radius: 12px 12px 12px 4px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  overflow-wrap: anywhere;
+}
+.ph-row.own .ph-bubble {
+  border-radius: 12px 12px 4px 12px;
+  background: var(--coral-soft, rgba(255, 88, 102, 0.18));
+  border-color: rgba(255, 88, 102, 0.42);
+}
+.ph-sender { font-size: 10px; font-weight: 700; margin-bottom: 2px; display: flex; gap: 5px; }
+.ph-sender span { color: var(--muted, #939ead); font-weight: 500; }
+.ph-form { display: flex; gap: 5px; margin-bottom: 4px; }
+.ph-input { flex: 1; min-width: 0; min-height: 30px; height: 30px; margin: 0; padding: 4px 9px; font-size: 12px; border-radius: 999px; }
+.ph-send { min-height: 30px; padding: 4px 11px; border-radius: 999px; font-size: 11px; }
+
+/* Scene OST Player */
+.ost-card { display: flex; flex-direction: column; gap: 10px; }
+.ost-hero { display: flex; gap: 11px; align-items: center; }
+.ost-art {
+  width: 66px;
+  height: 66px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+.ost-eq { display: flex; align-items: flex-end; gap: 3px; height: 26px; }
+.ost-eq i { width: 4px; border-radius: 2px; background: #fff; height: 9px; opacity: .75; }
+.ost-art.playing .ost-eq i:nth-child(1) { animation: ost-bar .7s ease-in-out infinite alternate; }
+.ost-art.playing .ost-eq i:nth-child(2) { animation: ost-bar .52s ease-in-out .15s infinite alternate; }
+.ost-art.playing .ost-eq i:nth-child(3) { animation: ost-bar .82s ease-in-out .3s infinite alternate; }
+.ost-art.playing .ost-eq i:nth-child(4) { animation: ost-bar .6s ease-in-out .08s infinite alternate; }
+@keyframes ost-bar { from { height: 5px; } to { height: 24px; } }
+.ost-info { min-width: 0; flex: 1; }
+.ost-track { font: 800 15px/1.2 system-ui; color: #fff; }
+.ost-artist { font-size: 12px; color: var(--ice, #b6d8ea); margin-top: 2px; }
+.ost-album { font: 600 10px/1.2 var(--mono); color: var(--muted, #939ead); margin-top: 4px; }
+.ost-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.ost-pills span { padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); font: 700 10px var(--mono); }
+.ost-liner { padding: 8px 10px; border-radius: 9px; background: rgba(255, 255, 255, 0.04); border-left: 2px solid var(--coral, #ff5866); font-size: 11.5px; color: #dbe2ec; }
+.ost-controls { display: flex; gap: 7px; }
+.ost-controls button { flex: 1; min-height: 32px; font-size: 12px; }
+
+/* RPG / Dating-Sim HUD */
+.rpg-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; }
+.rpg-route { font: 800 12.5px/1.2 system-ui; color: #fff; }
+.rpg-risk { padding: 2px 7px; border-radius: 4px; background: var(--coral-soft, rgba(255, 88, 102, 0.18)); border: 1px solid var(--coral, #ff5866); font: 800 9.5px var(--mono); color: var(--coral-bright, #ff7c87); }
+.rpg-bond { display: flex; justify-content: space-between; align-items: center; padding: 6px 9px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.10); margin-bottom: 9px; font-size: 11.5px; }
+.rpg-hearts { letter-spacing: 2px; color: var(--coral-bright, #ff7c87); }
+.rpg-stats { display: flex; flex-direction: column; gap: 7px; margin-bottom: 9px; }
+.rpg-stat-row { display: flex; justify-content: space-between; font: 700 10.5px/1.1 var(--mono); margin-bottom: 3px; }
+.rpg-bar { height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.09); overflow: hidden; }
+.rpg-bar > div { height: 100%; border-radius: 999px; transition: width .28s ease; }
+.rpg-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.rpg-chips span { padding: 2px 7px; border-radius: 4px; background: rgba(182, 216, 234, 0.12); border: 1px solid rgba(182, 216, 234, 0.28); font: 700 9.5px var(--mono); color: var(--ice, #b6d8ea); }
+.rpg-note { font-size: 11.5px; color: var(--muted, #939ead); border-left: 2px solid var(--ice, #b6d8ea); padding-left: 8px; }
+`;
+var RESIZE_SVG2 = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M11 3v8H3M11 7l-4 4"/></svg>`;
+function createScreenWidgets(options) {
+  const { widget, phoneEl, ostEl, rpgEl, petButton } = options;
+  const audio = createAmbientAudio();
+  phoneEl.innerHTML = `
+    <header class="alt-header" role="button" tabindex="0" aria-label="Move KazzPhone widget"><span class="alt-tag">KAZZPHONE</span><span class="alt-title ph-channel">Cast Backstage</span><div class="alt-btns"><button class="ph-pause" type="button" title="Pause">⏸</button><button class="ph-burst" type="button" title="New texts">↻</button><button class="ph-cfg" type="button" title="Settings">⚙</button><button class="ph-open" type="button" title="Menu">◱</button></div></header>
+    <div class="alt-body ph-log" role="log" aria-label="Backstage cast group chat"></div>
+    <footer class="alt-foot">
+      <form class="ph-form"><input class="ph-input" type="text" maxlength="280" placeholder="Text cast backstage…" aria-label="Send backstage DM"><button class="primary ph-send" type="submit">Send</button></form>
+      <div class="alt-meta-row"><span class="ph-status">Standby</span><button class="alt-resize ph-resize" type="button" aria-label="Resize widget">${RESIZE_SVG2}</button></div>
+    </footer>`;
+  ostEl.innerHTML = `
+    <header class="alt-header" role="button" tabindex="0" aria-label="Move Scene OST widget"><span class="alt-tag">SCENE OST</span><span class="alt-title">ADAPTIVE DECK</span><div class="alt-btns"><button class="ost-burst" type="button" title="Refresh soundtrack">↻</button><button class="ost-cfg" type="button" title="Settings">⚙</button><button class="ost-open" type="button" title="Menu">◱</button></div></header>
+    <div class="alt-body ost-body"></div>
+    <footer class="alt-foot"><div class="alt-meta-row"><span class="ost-status">Ready</span><button class="alt-resize ost-resize" type="button" aria-label="Resize widget">${RESIZE_SVG2}</button></div></footer>`;
+  rpgEl.innerHTML = `
+    <header class="alt-header" role="button" tabindex="0" aria-label="Move RPG HUD widget"><span class="alt-tag">SCENE HUD</span><span class="alt-title">ROUTE RADAR</span><div class="alt-btns"><button class="rpg-burst" type="button" title="Scan scene">↻</button><button class="rpg-cfg" type="button" title="Settings">⚙</button><button class="rpg-open" type="button" title="Menu">◱</button></div></header>
+    <div class="alt-body rpg-body"></div>
+    <footer class="alt-foot"><div class="alt-meta-row"><span class="rpg-status">Standby</span><button class="alt-resize rpg-resize" type="button" aria-label="Resize widget">${RESIZE_SVG2}</button></div></footer>`;
+  const screens = [phoneEl, ostEl, rpgEl];
+  const drags = screens.map((el) => draggable(el.querySelector(".alt-header"), widget));
+  let lastSize;
+  let phoneMsgs = [];
+  let phoneChannel = "Cast Backstage";
+  let ostTrack = null;
+  let rpgSnap = null;
+  let pausedPhone = false;
+  let phoneInFlight = false;
+  let ostInFlight = false;
+  let rpgInFlight = false;
+  let phoneTimer;
+  let eventTimer;
+  let destroyed = false;
+  let epoch = 0;
+  const currentMode = () => options.settings()?.widgetMode ?? (options.settings()?.twitchEnabled ? "twitch" : "mascot");
+  const hasConnection = () => !!options.settings()?.connectionId;
+  const boundsFn = () => {
+    const vh = window.visualViewport?.height || window.innerHeight;
+    const pos = widget.getPosition();
+    return {
+      minWidth: Math.min(240, window.innerWidth - 16),
+      minHeight: Math.min(220, vh - 24),
+      maxWidth: Math.max(240, Math.min(480, window.innerWidth - Math.max(8, pos.x) - 8)),
+      maxHeight: Math.max(220, Math.min(580, vh - Math.max(8, pos.y) - 8))
+    };
+  };
+  const onResizeDims = (dims, committed) => {
+    lastSize = dims;
+    widget.setSize(dims.width, dims.height);
+    if (committed)
+      options.saveDimensions(dims);
+  };
+  const onResetDims = () => {
+    lastSize = { width: 300, height: 360 };
+    widget.setSize(300, 360);
+    options.saveDimensions(lastSize);
+  };
+  const resizers = [".ph-resize", ".ost-resize", ".rpg-resize"].map((sel, i) => resizable(screens[i].querySelector(sel), widget, () => ({ width: lastSize?.width ?? options.settings()?.twitchWidth ?? 300, height: lastSize?.height ?? options.settings()?.twitchHeight ?? 360 }), boundsFn, onResizeDims, onResetDims));
+  screens.forEach((el) => {
+    el.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+    el.querySelectorAll(".alt-header button").forEach((b) => b.addEventListener("pointerdown", (ev) => ev.stopPropagation()));
+  });
+  function syncSize() {
+    const m = currentMode();
+    if (m === "mascot" || m === "twitch" || !options.hasChat())
+      return;
+    const s = options.settings();
+    const vh = window.visualViewport?.height || window.innerHeight;
+    const w = Math.max(Math.min(240, window.innerWidth - 16), Math.min(lastSize?.width ?? s?.twitchWidth ?? 300, window.innerWidth - 16));
+    const h = Math.max(200, Math.min(lastSize?.height ?? s?.twitchHeight ?? 360, vh - 24));
+    widget.setSize(w, h);
+    const pos = widget.getPosition();
+    widget.moveTo(Math.max(8, Math.min(pos.x, window.innerWidth - w - 8)), Math.max(8, Math.min(pos.y, vh - h - 8)));
+  }
+  function renderPhone() {
+    phoneEl.querySelector(".ph-channel").textContent = phoneChannel;
+    const log = phoneEl.querySelector(".ph-log");
+    if (!phoneMsgs.length) {
+      log.innerHTML = `<div class="muted" style="text-align:center;padding:18px 8px">${hasConnection() ? "Tap ↻ to summon behind-the-scenes cast texts." : "Choose a connection in Settings first."}</div>`;
+    } else {
+      log.innerHTML = `<div class="ph-feed">${phoneMsgs.map((m) => {
+        const init = (m.sender.trim()[0] || "?").toUpperCase();
+        const bg = m.color || "#b6d8ea";
+        return `<div class="ph-row ${m.own ? "own" : ""}">
+          <div class="ph-ava" style="background:${bg}">${escapeHTML(init)}</div>
+          <div class="ph-bubble">
+            <div class="ph-sender" style="color:${m.own ? "#ff7c87" : bg}">${escapeHTML(m.sender)}${m.handle ? `<span>${escapeHTML(m.handle)}</span>` : ""}</div>
+            <div>${escapeHTML(m.text)}</div>
+          </div>
+        </div>`;
+      }).join("")}</div>`;
+      log.scrollTop = log.scrollHeight;
+    }
+    const status = phoneEl.querySelector(".ph-status");
+    status.textContent = phoneInFlight ? "Typing…" : pausedPhone ? "Paused" : `Every ${options.settings()?.phoneInterval ?? 30}s`;
+    phoneEl.querySelector(".ph-pause").textContent = pausedPhone ? "▶" : "⏸";
+  }
+  function renderOst() {
+    const body = ostEl.querySelector(".ost-body");
+    const playing = audio.isPlaying();
+    if (!ostTrack) {
+      body.innerHTML = `<div class="muted" style="text-align:center;padding:24px 10px">${hasConnection() ? "Tap ↻ to score the current roleplay beat." : "Choose a connection in Settings first."}</div>`;
+    } else {
+      const accent = ostTrack.accent || "#ff5866";
+      body.innerHTML = `<div class="ost-card">
+        <div class="ost-hero">
+          <div class="ost-art ${playing ? "playing" : ""}" style="background:radial-gradient(circle at 25% 25%, ${accent}, #11131c 75%)">
+            <div class="ost-eq"><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="ost-info">
+            <div class="ost-track">${escapeHTML(ostTrack.title)}</div>
+            <div class="ost-artist">${escapeHTML(ostTrack.artist)}</div>
+            <div class="ost-album">${escapeHTML(ostTrack.album)}</div>
+          </div>
+        </div>
+        <div class="ost-pills"><span>${escapeHTML(ostTrack.mood)}</span><span>${ostTrack.bpm} BPM</span><span>${playing ? "SYNTH ON" : "MUTED"}</span></div>
+        <div class="ost-liner">${escapeHTML(ostTrack.commentary)}</div>
+        <div class="ost-controls">
+          <button type="button" class="primary ost-audio-toggle">${playing ? "⏹ Stop ambient synth" : "▶ Play ambient synth"}</button>
+        </div>
+      </div>`;
+      body.querySelector(".ost-audio-toggle").addEventListener("click", () => {
+        if (audio.isPlaying())
+          audio.stop();
+        else
+          audio.start(ostTrack?.mood || "atmospheric", ostTrack?.bpm || 110);
+        renderOst();
+      });
+    }
+    ostEl.querySelector(".ost-status").textContent = ostInFlight ? "Composing scene track…" : ostTrack ? `${ostTrack.mood} · ${ostTrack.bpm} BPM` : "Ready";
+  }
+  function renderRpg() {
+    const body = rpgEl.querySelector(".rpg-body");
+    if (!rpgSnap) {
+      body.innerHTML = `<div class="muted" style="text-align:center;padding:24px 10px">${hasConnection() ? "Tap ↻ to inspect route, bond & danger meters." : "Choose a connection in Settings first."}</div>`;
+    } else {
+      const hearts = rpgSnap.affinityHearts ?? 3;
+      const heartStr = `${"♥".repeat(hearts)}${"♡".repeat(Math.max(0, 5 - hearts))}`;
+      body.innerHTML = `
+        <div class="rpg-top"><span class="rpg-route">${escapeHTML(rpgSnap.route)}</span><span class="rpg-risk">${escapeHTML(rpgSnap.risk)}</span></div>
+        ${rpgSnap.affinityName ? `<div class="rpg-bond"><b>${escapeHTML(rpgSnap.affinityName)}</b><span class="rpg-hearts">${heartStr}</span></div>` : ""}
+        <div class="rpg-stats">${rpgSnap.stats.map((st) => `<div><div class="rpg-stat-row"><span>${escapeHTML(st.label)}</span><span>${st.value}%</span></div><div class="rpg-bar"><div style="width:${st.value}%;background:${st.color || "#ff5866"}"></div></div></div>`).join("")}</div>
+        ${rpgSnap.chips.length ? `<div class="rpg-chips">${rpgSnap.chips.map((c) => `<span>[${escapeHTML(c)}]</span>`).join("")}</div>` : ""}
+        <div class="rpg-note">${escapeHTML(rpgSnap.statusNote)}</div>`;
+    }
+    rpgEl.querySelector(".rpg-status").textContent = rpgInFlight ? "Scanning scene…" : rpgSnap ? `${rpgSnap.route}` : "Standby";
+  }
+  function schedulePhone() {
+    clearTimeout(phoneTimer);
+    if (destroyed || currentMode() !== "phone" || pausedPhone || !hasConnection() || !options.visible() || document.hidden)
+      return;
+    const ms = Math.max(10, options.settings()?.phoneInterval ?? 30) * 1000;
+    phoneTimer = setTimeout(() => {
+      burst("phone", "periodic");
+    }, ms);
+  }
+  async function burst(mode, reason = "manual", messageId) {
+    if (destroyed || !options.hasChat() || !hasConnection())
+      return;
+    const reqEpoch = epoch;
+    if (mode === "phone") {
+      if (phoneInFlight)
+        return;
+      phoneInFlight = true;
+      renderPhone();
+      try {
+        const res = await options.rpc("phoneTick", { reason, ...messageId ? { messageId } : {} });
+        if (destroyed || reqEpoch !== epoch || !res)
+          return;
+        phoneChannel = res.channel || phoneChannel;
+        const seen = new Set(phoneMsgs.map((m) => m.id));
+        for (const m of res.messages)
+          if (!seen.has(m.id))
+            phoneMsgs = [...phoneMsgs.slice(-79), m];
+        options.onPatch?.({ phoneChannel, phoneMessages: phoneMsgs.slice(-20) });
+        renderPhone();
+      } catch (err) {
+        if (!destroyed && reqEpoch === epoch)
+          options.error(`KazzPhone: ${err.message}`);
+      } finally {
+        if (reqEpoch === epoch) {
+          phoneInFlight = false;
+          renderPhone();
+          schedulePhone();
+        }
+      }
+      return;
+    }
+    if (mode === "ost") {
+      if (ostInFlight)
+        return;
+      ostInFlight = true;
+      renderOst();
+      try {
+        const track = await options.rpc("ostTick");
+        if (destroyed || reqEpoch !== epoch || !track)
+          return;
+        ostTrack = track;
+        options.onPatch?.({ ostTrack });
+        audio.update(track.mood, track.bpm);
+        renderOst();
+      } catch (err) {
+        if (!destroyed && reqEpoch === epoch)
+          options.error(`Scene OST: ${err.message}`);
+      } finally {
+        if (reqEpoch === epoch) {
+          ostInFlight = false;
+          renderOst();
+        }
+      }
+      return;
+    }
+    if (rpgInFlight)
+      return;
+    rpgInFlight = true;
+    renderRpg();
+    try {
+      const snap = await options.rpc("rpgTick");
+      if (destroyed || reqEpoch !== epoch || !snap)
+        return;
+      rpgSnap = snap;
+      options.onPatch?.({ rpgSnapshot: snap });
+      renderRpg();
+    } catch (err) {
+      if (!destroyed && reqEpoch === epoch)
+        options.error(`RPG HUD: ${err.message}`);
+    } finally {
+      if (reqEpoch === epoch) {
+        rpgInFlight = false;
+        renderRpg();
+      }
+    }
+  }
+  phoneEl.querySelector(".ph-pause").addEventListener("click", () => {
+    pausedPhone = !pausedPhone;
+    if (pausedPhone)
+      clearTimeout(phoneTimer);
+    else
+      schedulePhone();
+    renderPhone();
+  });
+  phoneEl.querySelector(".ph-burst").addEventListener("click", () => {
+    burst("phone", "manual");
+  });
+  ostEl.querySelector(".ost-burst").addEventListener("click", () => {
+    burst("ost", "manual");
+  });
+  rpgEl.querySelector(".rpg-burst").addEventListener("click", () => {
+    burst("rpg", "manual");
+  });
+  for (const el of screens) {
+    el.querySelector('[class$="-cfg"]').addEventListener("click", () => options.openMenu("twitch"));
+    el.querySelector('[class$="-open"]').addEventListener("click", () => options.openMenu("home"));
+  }
+  phoneEl.querySelector(".ph-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const inp = phoneEl.querySelector(".ph-input");
+    const text = inp.value.trim();
+    if (!text || destroyed || !options.hasChat())
+      return;
+    inp.value = "";
+    const reqEpoch = epoch;
+    try {
+      const res = await options.rpc("phoneSay", { text });
+      if (destroyed || reqEpoch !== epoch || !res)
+        return;
+      phoneChannel = res.channel || phoneChannel;
+      const seen = new Set(phoneMsgs.map((m) => m.id));
+      for (const m of res.messages)
+        if (!seen.has(m.id))
+          phoneMsgs = [...phoneMsgs.slice(-79), m];
+      renderPhone();
+    } catch (err) {
+      if (!destroyed && reqEpoch === epoch)
+        options.error(err.message);
+    }
+  });
+  function sync(view) {
+    const mode = currentMode();
+    const active = options.hasChat();
+    petButton.hidden = !active || mode !== "mascot";
+    phoneEl.hidden = !active || mode !== "phone";
+    ostEl.hidden = !active || mode !== "ost";
+    rpgEl.hidden = !active || mode !== "rpg";
+    if (mode !== "ost" && audio.isPlaying())
+      audio.stop();
+    if (view) {
+      lastSize = { width: view.state.settings.twitchWidth, height: view.state.settings.twitchHeight };
+      phoneMsgs = view.state.phoneMessages || [];
+      phoneChannel = view.state.phoneChannel || "Cast Backstage";
+      ostTrack = view.state.ostTrack ?? null;
+      rpgSnap = view.state.rpgSnapshot ?? null;
+      if (ostTrack && audio.isPlaying())
+        audio.update(ostTrack.mood, ostTrack.bpm);
+    }
+    if (mode === "phone") {
+      syncSize();
+      renderPhone();
+      if (!phoneMsgs.length && !phoneInFlight && !pausedPhone && hasConnection() && options.visible())
+        burst("phone", "periodic");
+      else
+        schedulePhone();
+    } else {
+      clearTimeout(phoneTimer);
+      phoneTimer = undefined;
+    }
+    if (mode === "ost") {
+      syncSize();
+      renderOst();
+      if (!ostTrack && !ostInFlight && hasConnection() && options.visible())
+        burst("ost", "periodic");
+    }
+    if (mode === "rpg") {
+      syncSize();
+      renderRpg();
+      if (!rpgSnap && !rpgInFlight && hasConnection() && options.visible())
+        burst("rpg", "periodic");
+    }
+  }
+  return {
+    sync,
+    syncSize,
+    burst,
+    onStoryActivity(messageId) {
+      const m = currentMode();
+      if (m !== "phone" || pausedPhone || !options.settings()?.phoneTriggerOnMessage || !hasConnection() || document.hidden)
+        return;
+      clearTimeout(eventTimer);
+      eventTimer = setTimeout(() => {
+        burst("phone", "message", messageId);
+      }, 160);
+    },
+    reset() {
+      ++epoch;
+      clearTimeout(phoneTimer);
+      clearTimeout(eventTimer);
+      phoneInFlight = false;
+      ostInFlight = false;
+      rpgInFlight = false;
+      phoneMsgs = [];
+      ostTrack = null;
+      rpgSnap = null;
+      pausedPhone = false;
+      audio.stop();
+      options.rpc("cancelWidget").catch(() => {});
+      renderPhone();
+      renderOst();
+      renderRpg();
+    },
+    destroy() {
+      destroyed = true;
+      ++epoch;
+      clearTimeout(phoneTimer);
+      clearTimeout(eventTimer);
+      drags.forEach((d) => d.destroy());
+      resizers.forEach((r) => r.destroy());
+      audio.destroy();
+    }
+  };
+}
+
+// src/toys-ui.ts
+var PORTAL_CSS = `
+:host {
+  font: 500 12.5px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: #eef2f7;
+  --coral: #ff5866;
+  --coral-bright: #ff7c87;
+  --coral-soft: rgba(255, 88, 102, 0.16);
+  --ice: #b6d8ea;
+  --mono: ui-monospace, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+button { cursor: pointer; font: inherit; color: inherit; }
+
+.tk-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(182, 216, 234, 0.34);
+  background: linear-gradient(120deg, rgba(11, 13, 20, 0.90), rgba(16, 18, 28, 0.94));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52), 0 0 18px var(--coral-soft);
+  max-width: min(680px, calc(100vw - 24px));
+}
+.tk-brand { font: 800 9.5px/1 var(--mono); color: var(--coral-bright); letter-spacing: .08em; white-space: nowrap; }
+.tk-tag { padding: 2px 6px; border-radius: 4px; background: var(--coral); color: #090a0e; font: 800 9px/1 var(--mono); white-space: nowrap; }
+.tk-headline { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-size: 12px; }
+.tk-btns { display: flex; gap: 3px; flex-shrink: 0; }
+.tk-btns button { min-height: 22px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05); font-size: 11px; padding: 0; }
+.tk-btns button:hover { border-color: var(--coral); background: var(--coral-soft); }
+
+.tr-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 214, 102, 0.56);
+  border-left: 3px solid var(--coral);
+  background: linear-gradient(150deg, rgba(18, 19, 28, 0.95), rgba(9, 10, 15, 0.96));
+  backdrop-filter: blur(20px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62), 0 0 24px var(--coral-soft);
+  width: min(320px, calc(100vw - 24px));
+  cursor: pointer;
+}
+.tr-ico { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; background: var(--coral-soft); border: 1px solid var(--coral); font-size: 19px; flex-shrink: 0; }
+.tr-copy { flex: 1; min-width: 0; }
+.tr-eyebrow { font: 800 9px/1 var(--mono); color: #ffd470; letter-spacing: .07em; margin-bottom: 3px; }
+.tr-title { font: 800 13px/1.2 system-ui; color: #fff; }
+.tr-desc { font-size: 11.5px; color: #b7c2d0; margin-top: 2px; }
+.tr-close { border: 0; background: transparent; color: #939ead; font-size: 17px; padding: 2px 6px; }
+
+.ch-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  max-width: min(620px, calc(100vw - 20px));
+}
+.ch-preview {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(182, 216, 234, 0.34);
+  background: rgba(11, 13, 20, 0.94);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+.ch-preview-head { display: flex; justify-content: space-between; font: 700 10px var(--mono); color: var(--ice); margin-bottom: 5px; }
+.ch-preview p { margin: 0 0 8px; color: #eef2f7; font-size: 12.5px; line-height: 1.45; white-space: pre-wrap; }
+.ch-preview-acts { display: flex; gap: 6px; justify-content: flex-end; }
+.ch-preview-acts button { padding: 5px 11px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.06); font-size: 11.5px; font-weight: 700; }
+.ch-preview-acts .ch-draft { background: var(--coral); border-color: var(--coral); color: #090a0e; }
+.ch-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(10, 12, 19, 0.90);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.ch-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(182, 216, 234, 0.25);
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #eef2f7;
+}
+.ch-pill:hover, .ch-pill[aria-pressed=true] { border-color: var(--coral); background: var(--coral-soft); color: #fff; }
+.ch-pill.wild { border-color: var(--coral); color: var(--coral-bright); }
+.ch-tool {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  font-size: 11px;
+  padding: 0;
+}
+.ch-tool:hover { border-color: var(--coral); background: var(--coral-soft); }
+`;
+function createToysController(options) {
+  const { ctx } = options;
+  const tickerPortal = ctx.dom.createElement("div");
+  tickerPortal.dataset.kazzwareOwned = "ticker";
+  tickerPortal.hidden = true;
+  Object.assign(tickerPortal.style, {
+    position: "fixed",
+    top: "8px",
+    left: "50%",
+    transform: "translateX(-50%)",
+    zIndex: "2147482890",
+    pointerEvents: "auto"
+  });
+  const tickerRoot = tickerPortal.attachShadow({ mode: "open" });
+  tickerRoot.innerHTML = `<style>${PORTAL_CSS}</style><div class="tk-bar"><span class="tk-brand">KAZZNET NEWS</span><span class="tk-tag">LIVE</span><span class="tk-headline">Waiting for headlines…</span><div class="tk-btns"><button class="tk-next" type="button" title="Next headline">▸</button><button class="tk-refresh" type="button" title="Refresh headlines">↻</button><button class="tk-hide" type="button" title="Hide bar">×</button></div></div>`;
+  document.body.append(tickerPortal);
+  const trophyPortal = ctx.dom.createElement("div");
+  trophyPortal.dataset.kazzwareOwned = "trophy";
+  trophyPortal.hidden = true;
+  Object.assign(trophyPortal.style, {
+    position: "fixed",
+    top: "48px",
+    right: "12px",
+    zIndex: "2147482920",
+    pointerEvents: "auto"
+  });
+  const trophyRoot = trophyPortal.attachShadow({ mode: "open" });
+  trophyRoot.innerHTML = `<style>${PORTAL_CSS}</style><div class="tr-toast" role="status" aria-live="polite"><div class="tr-ico">\uD83C\uDFC6</div><div class="tr-copy"><div class="tr-eyebrow">ACHIEVEMENT UNLOCKED</div><div class="tr-title"></div><div class="tr-desc"></div></div><button class="tr-close" type="button" aria-label="Dismiss trophy popup">×</button></div>`;
+  document.body.append(trophyPortal);
+  const choicesPortal = ctx.dom.createElement("div");
+  choicesPortal.dataset.kazzwareOwned = "choices";
+  choicesPortal.hidden = true;
+  Object.assign(choicesPortal.style, {
+    position: "fixed",
+    bottom: "74px",
+    left: "50%",
+    transform: "translateX(-50%)",
+    zIndex: "2147482895",
+    pointerEvents: "auto"
+  });
+  const choicesRoot = choicesPortal.attachShadow({ mode: "open" });
+  choicesRoot.innerHTML = `<style>${PORTAL_CSS}</style><div class="ch-wrap"><div class="ch-preview" hidden><div class="ch-preview-head"><span class="ch-vibe"></span><button class="ch-close-prev" type="button" style="border:0;background:none">×</button></div><p class="ch-draft-text"></p><div class="ch-preview-acts"><button type="button" class="ch-draft">Draft into chat ↗</button>${ctx.composer?.send ? '<button type="button" class="ch-send">Send ▶</button>' : ""}</div></div><div class="ch-bar"><span class="tk-brand">NEXT MOVE</span><div class="ch-list" style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center"></div><button class="ch-tool ch-refresh" type="button" title="New prompt choices">↻</button><button class="ch-tool ch-hide" type="button" title="Hide choices">×</button></div></div>`;
+  document.body.append(choicesPortal);
+  let destroyed = false;
+  let epoch = 0;
+  let newsItems = [];
+  let newsIndex = 0;
+  let tickerHidden = false;
+  let tickerPaused = false;
+  let choices = [];
+  let selectedChoiceId = "";
+  let choicesHidden = false;
+  let trophies = [];
+  const seenTrophies = new Set;
+  let trophyTimer;
+  let pulseTimer;
+  let tickerHover = false;
+  const rotateTimer = setInterval(() => {
+    if (!tickerPaused && !tickerHover && newsItems.length > 1 && !tickerPortal.hidden) {
+      newsIndex = (newsIndex + 1) % newsItems.length;
+      renderTicker();
+    }
+  }, 6500);
+  function renderTicker() {
+    const enabled = !!options.settings()?.tickerEnabled && options.hasChat();
+    tickerPortal.hidden = !enabled || tickerHidden;
+    if (tickerPortal.hidden)
+      return;
+    const item = newsItems[newsIndex % Math.max(1, newsItems.length)];
+    tickerRoot.querySelector(".tk-tag").textContent = item ? item.tag : "LIVE";
+    tickerRoot.querySelector(".tk-headline").textContent = item ? item.headline : "Monitoring scene for breaking headlines…";
+  }
+  function showTrophyToast(trophy) {
+    if (!options.settings()?.trophiesEnabled || !options.hasChat())
+      return;
+    clearTimeout(trophyTimer);
+    trophyRoot.querySelector(".tr-ico").textContent = trophy.icon || "\uD83C\uDFC6";
+    trophyRoot.querySelector(".tr-eyebrow").textContent = `ACHIEVEMENT UNLOCKED · ${trophy.rarity.toUpperCase()}`;
+    trophyRoot.querySelector(".tr-title").textContent = trophy.title;
+    trophyRoot.querySelector(".tr-desc").textContent = trophy.description;
+    trophyPortal.hidden = false;
+    trophyTimer = setTimeout(() => {
+      trophyPortal.hidden = true;
+    }, 6500);
+  }
+  function draftChoice(card, sendNow = false) {
+    if (ctx.composer && ctx.composer.getState().mounted) {
+      ctx.composer.setText(card.draft);
+      ctx.composer.focus();
+      if (sendNow && ctx.composer.send)
+        ctx.composer.send().catch((err) => options.notify(err.message, true));
+      else
+        options.notify(`Drafted "${card.label}" into chat input.`);
+      selectedChoiceId = "";
+      renderChoices();
+      return;
+    }
+    if (typeof navigator !== "undefined") {
+      try {
+        navigator.clipboard?.writeText(card.draft);
+      } catch {}
+    }
+    options.notify(`Draft ready: "${card.draft.slice(0, 72)}…"`);
+  }
+  function renderChoices() {
+    const enabled = !!options.settings()?.choicesEnabled && options.hasChat();
+    choicesPortal.hidden = !enabled || choicesHidden || options.opened();
+    if (choicesPortal.hidden)
+      return;
+    const list = choicesRoot.querySelector(".ch-list");
+    if (!choices.length) {
+      list.innerHTML = `<button type="button" class="ch-pill ch-gen">Generate 3 prompt ideas ✨</button>`;
+      list.querySelector(".ch-gen").addEventListener("click", () => {
+        burstChoices();
+      });
+    } else {
+      list.innerHTML = choices.map((c) => `<button type="button" class="ch-pill ${c.wildcard ? "wild" : ""}" data-choice-id="${escapeHTML(c.id)}" aria-pressed="${selectedChoiceId === c.id}">${c.wildcard ? "⚡ " : ""}${escapeHTML(c.label)}</button>`).join("");
+      list.querySelectorAll("[data-choice-id]").forEach((btn) => btn.addEventListener("click", () => {
+        selectedChoiceId = selectedChoiceId === btn.dataset.choiceId ? "" : btn.dataset.choiceId;
+        renderChoices();
+      }));
+    }
+    const preview = choicesRoot.querySelector(".ch-preview");
+    const active = choices.find((c) => c.id === selectedChoiceId);
+    preview.hidden = !active;
+    if (active) {
+      preview.querySelector(".ch-vibe").textContent = `${active.vibe.toUpperCase()} · ${active.label.toUpperCase()}`;
+      preview.querySelector(".ch-draft-text").textContent = active.draft;
+    }
+  }
+  tickerPortal.addEventListener("mouseenter", () => {
+    tickerHover = true;
+  });
+  tickerPortal.addEventListener("mouseleave", () => {
+    tickerHover = false;
+  });
+  tickerRoot.querySelector(".tk-next").addEventListener("click", () => {
+    if (newsItems.length) {
+      newsIndex = (newsIndex + 1) % newsItems.length;
+      renderTicker();
+    }
+  });
+  tickerRoot.querySelector(".tk-refresh").addEventListener("click", () => {
+    burstTicker();
+  });
+  tickerRoot.querySelector(".tk-hide").addEventListener("click", () => {
+    tickerHidden = true;
+    renderTicker();
+  });
+  trophyRoot.querySelector(".tr-close").addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    trophyPortal.hidden = true;
+  });
+  trophyRoot.querySelector(".tr-toast").addEventListener("click", () => {
+    trophyPortal.hidden = true;
+    options.openArcade();
+  });
+  choicesRoot.querySelector(".ch-close-prev").addEventListener("click", () => {
+    selectedChoiceId = "";
+    renderChoices();
+  });
+  choicesRoot.querySelector(".ch-refresh").addEventListener("click", () => {
+    burstChoices();
+  });
+  choicesRoot.querySelector(".ch-hide").addEventListener("click", () => {
+    choicesHidden = true;
+    renderChoices();
+  });
+  choicesRoot.querySelector(".ch-draft").addEventListener("click", () => {
+    const active = choices.find((c) => c.id === selectedChoiceId);
+    if (active)
+      draftChoice(active, false);
+  });
+  choicesRoot.querySelector(".ch-send")?.addEventListener("click", () => {
+    const active = choices.find((c) => c.id === selectedChoiceId);
+    if (active)
+      draftChoice(active, true);
+  });
+  async function burstTicker() {
+    if (destroyed || !options.hasChat())
+      return;
+    const reqEpoch = epoch;
+    try {
+      const added = await options.rpc("tickerTick");
+      if (destroyed || reqEpoch !== epoch || !added?.length)
+        return;
+      newsItems = [...newsItems.slice(-(20 - added.length)), ...added];
+      newsIndex = Math.max(0, newsItems.length - added.length);
+      tickerHidden = false;
+      renderTicker();
+      options.refreshView({ newsItems: newsItems.slice(-5) });
+    } catch (err) {
+      if (!destroyed && reqEpoch === epoch)
+        options.notify(err.message, true);
+    }
+  }
+  async function burstTrophy() {
+    if (destroyed || !options.hasChat())
+      return;
+    const reqEpoch = epoch;
+    try {
+      const unlocked = await options.rpc("trophyTick");
+      if (destroyed || reqEpoch !== epoch)
+        return;
+      if (unlocked) {
+        seenTrophies.add(unlocked.id);
+        trophies = [...trophies.slice(-39), unlocked];
+        showTrophyToast(unlocked);
+        options.refreshView({ trophies: trophies.slice(-15) });
+      } else {
+        options.notify("No new trophy triggered yet.");
+      }
+    } catch (err) {
+      if (!destroyed && reqEpoch === epoch)
+        options.notify(err.message, true);
+    }
+  }
+  async function burstChoices() {
+    if (destroyed || !options.hasChat())
+      return;
+    const reqEpoch = epoch;
+    try {
+      const next = await options.rpc("choicesTick");
+      if (destroyed || reqEpoch !== epoch || !next?.length)
+        return;
+      choices = next;
+      choicesHidden = false;
+      renderChoices();
+      options.refreshView({ choices });
+    } catch (err) {
+      if (!destroyed && reqEpoch === epoch)
+        options.notify(err.message, true);
+    }
+  }
+  async function runPulse(messageId) {
+    const s = options.settings();
+    if (destroyed || !options.hasChat() || !s?.connectionId)
+      return;
+    if (!s.tickerEnabled && !s.trophiesEnabled && !s.choicesEnabled && !(s.widgetMode === "ost" && s.ostAutoUpdate) && !(s.widgetMode === "rpg" && s.rpgAutoUpdate))
+      return;
+    const reqEpoch = epoch;
+    try {
+      const res = await options.rpc("fxPulse", messageId ? { messageId } : {});
+      if (destroyed || reqEpoch !== epoch || !res)
+        return;
+      const patch = {};
+      if (res.ostTrack !== undefined)
+        patch.ostTrack = res.ostTrack;
+      if (res.rpgSnapshot !== undefined)
+        patch.rpgSnapshot = res.rpgSnapshot;
+      if (res.newsAdded?.length) {
+        newsItems = [...newsItems.slice(-(20 - res.newsAdded.length)), ...res.newsAdded];
+        newsIndex = Math.max(0, newsItems.length - res.newsAdded.length);
+        renderTicker();
+        patch.newsItems = newsItems.slice(-5);
+      }
+      if (res.choices?.length) {
+        choices = res.choices;
+        renderChoices();
+        patch.choices = choices;
+      }
+      if (res.trophyUnlocked && !seenTrophies.has(res.trophyUnlocked.id)) {
+        seenTrophies.add(res.trophyUnlocked.id);
+        trophies = [...trophies.slice(-39), res.trophyUnlocked];
+        showTrophyToast(res.trophyUnlocked);
+        patch.trophies = trophies.slice(-15);
+      }
+      options.refreshView(patch);
+    } catch (err) {
+      if (!destroyed && reqEpoch === epoch)
+        options.notify(`Scene FX: ${err.message}`, true);
+    }
+  }
+  function applyTheme(theme = "coral") {
+    applyThemeVars(tickerPortal, theme);
+    applyThemeVars(trophyPortal, theme);
+    applyThemeVars(choicesPortal, theme);
+  }
+  function sync(view) {
+    if (view) {
+      applyTheme(view.state.settings.theme);
+      newsItems = view.state.newsItems || [];
+      choices = view.state.choices || [];
+      for (const t of view.state.trophies || [])
+        seenTrophies.add(t.id);
+      trophies = view.state.trophies || [];
+    }
+    renderTicker();
+    renderChoices();
+  }
+  return {
+    sync,
+    applyTheme,
+    draftChoice,
+    burstTicker,
+    burstTrophy,
+    burstChoices,
+    runPulse,
+    getNews: () => newsItems,
+    getChoices: () => choices,
+    getTrophies: () => trophies,
+    showBars() {
+      tickerHidden = false;
+      choicesHidden = false;
+      renderTicker();
+      renderChoices();
+    },
+    onStoryActivity(messageId) {
+      clearTimeout(pulseTimer);
+      pulseTimer = setTimeout(() => {
+        runPulse(messageId);
+      }, 220);
+    },
+    reset() {
+      ++epoch;
+      clearTimeout(trophyTimer);
+      clearTimeout(pulseTimer);
+      newsItems = [];
+      choices = [];
+      trophies = [];
+      seenTrophies.clear();
+      selectedChoiceId = "";
+      tickerHidden = false;
+      choicesHidden = false;
+      tickerPortal.hidden = true;
+      trophyPortal.hidden = true;
+      choicesPortal.hidden = true;
+      options.rpc("cancelFx").catch(() => {});
+    },
+    destroy() {
+      destroyed = true;
+      ++epoch;
+      clearInterval(rotateTimer);
+      clearTimeout(trophyTimer);
+      clearTimeout(pulseTimer);
+      tickerPortal.remove();
+      trophyPortal.remove();
+      choicesPortal.remove();
+    }
+  };
+}
+function renderArcadeTab(body, ui, toys) {
+  const s = ui.view().state.settings;
+  const news = toys.getNews();
+  const choices = toys.getChoices();
+  const trophies = toys.getTrophies();
+  body.innerHTML = `<div class="section-head"><div><div class="eyebrow">FOURTH-WALL FX & REWARDS</div><h2>Arcade & Scene FX</h2></div><span class="badge">${trophies.length} TROPHIES</span></div>
+    <div class="tier-hero" style="margin-bottom:12px">
+      <div class="row" style="justify-content:space-between">
+        <div><strong>Scene Pulse</strong><small style="margin-top:2px">One batched refresh for all active Scene FX.</small></div>
+        <button type="button" class="primary fx-pulse-btn" data-mutate>Pulse all FX ✨</button>
+      </div>
+    </div>
+
+    <div class="tier-card" style="margin-top:0">
+      <label class="check feature-toggle" style="margin:0 0 8px"><span>Breaking News Chyron</span><input class="fx-ticker" type="checkbox" role="switch" ${s.tickerEnabled ? "checked" : ""}></label>
+      <div class="row"><button type="button" class="fx-ticker-now">Refresh headlines</button><button type="button" class="quiet-btn fx-ticker-clear" data-mutate>Clear</button></div>
+      <div class="stack" style="margin-top:8px">${news.slice(-3).reverse().map((n) => `<div class="note" style="margin:0"><b>[${escapeHTML(n.tag)}]</b> ${escapeHTML(n.headline)}</div>`).join("") || "<small>No breaking headlines yet.</small>"}</div>
+    </div>
+
+    <div class="tier-card">
+      <label class="check feature-toggle" style="margin:0 0 8px"><span>Next-Move Choice & Wildcard Cards</span><input class="fx-choices" type="checkbox" role="switch" ${s.choicesEnabled ? "checked" : ""}></label>
+      <div class="row"><button type="button" class="fx-choices-now">Suggest 3 moves</button><button type="button" class="quiet-btn fx-show-bars">Show floating bars</button></div>
+      <div class="stack" style="margin-top:8px">${choices.map((c) => `<div class="history" style="padding:8px 10px">
+        <div class="row" style="justify-content:space-between"><strong>${c.wildcard ? "⚡ " : ""}${escapeHTML(c.label)} <span class="badge">${escapeHTML(c.vibe)}</span></strong><button type="button" class="quiet-btn" data-draft-id="${escapeHTML(c.id)}">Draft ↗</button></div>
+        <p style="margin-top:4px;font-size:12px">${escapeHTML(c.draft)}</p>
+      </div>`).join("") || "<small>Enable cards or tap Suggest 3 moves for playable RP drafts.</small>"}</div>
+    </div>
+
+    <div class="tier-card">
+      <label class="check feature-toggle" style="margin:0 0 8px"><span>Trophy Case & Unlock Toasts</span><input class="fx-trophies" type="checkbox" role="switch" ${s.trophiesEnabled ? "checked" : ""}></label>
+      <div class="row"><button type="button" class="fx-trophy-now">Check scene for trophy \uD83C\uDFC6</button><button type="button" class="quiet-btn fx-trophy-clear" data-mutate>Clear case</button></div>
+      <div class="stack" style="margin-top:8px">${[...trophies].reverse().map((t) => `<div class="history" style="padding:8px 10px">
+        <div class="row"><span>${escapeHTML(t.icon)}</span><strong>${escapeHTML(t.title)}</strong><span class="badge">${escapeHTML(t.rarity.toUpperCase())}</span></div>
+        <p style="margin-top:4px;font-size:12px">${escapeHTML(t.description)}</p>
+      </div>`).join("") || "<small>Unlock sarcastic & dramatic roleplay milestones automatically.</small>"}</div>
+    </div>`;
+  const saveToggle = (patch, msg) => {
+    ui.run("settings", { settings: { ...ui.view().state.settings, ...patch } }, msg);
+  };
+  body.querySelector(".fx-ticker").addEventListener("change", (ev) => saveToggle({ tickerEnabled: ev.target.checked }, "News ticker updated."));
+  body.querySelector(".fx-choices").addEventListener("change", (ev) => saveToggle({ choicesEnabled: ev.target.checked }, "Choice cards updated."));
+  body.querySelector(".fx-trophies").addEventListener("change", (ev) => saveToggle({ trophiesEnabled: ev.target.checked }, "Trophy toasts updated."));
+  body.querySelector(".fx-pulse-btn").addEventListener("click", () => {
+    toys.runPulse();
+  });
+  body.querySelector(".fx-ticker-now").addEventListener("click", () => {
+    toys.burstTicker();
+  });
+  body.querySelector(".fx-choices-now").addEventListener("click", () => {
+    toys.burstChoices();
+  });
+  body.querySelector(".fx-trophy-now").addEventListener("click", () => {
+    toys.burstTrophy();
+  });
+  body.querySelector(".fx-show-bars").addEventListener("click", () => {
+    toys.showBars();
+  });
+  body.querySelector(".fx-ticker-clear").addEventListener("click", () => {
+    ui.run("tickerClear", {}, "News ticker cleared.");
+  });
+  body.querySelector(".fx-trophy-clear").addEventListener("click", () => {
+    ui.run("trophyClear", {}, "Trophy case cleared.");
+  });
+  body.querySelectorAll("[data-draft-id]").forEach((btn) => btn.addEventListener("click", () => {
+    const card = choices.find((c) => c.id === btn.dataset.draftId);
+    if (card)
+      toys.draftChoice(card, false);
+  }));
 }
 
 // src/frontend.ts
@@ -4035,6 +5777,7 @@ var TABS = [
   ["timeline", "Summary+"],
   ["gallery", "Gallery"],
   ["twitch", "Twitch"],
+  ["arcade", "Arcade"],
   ["swipes", "Swipes"],
   ["slop", "De-slop"],
   ["notebook", "Notebook"],
@@ -4055,7 +5798,7 @@ var HALO_SVG = `<svg class="hud-halo-svg" viewBox="0 0 240 240" aria-hidden="tru
   <circle cx="52" cy="174" r="2.2" fill="#ff5866"/>
   <circle cx="188" cy="174" r="2.2" fill="#eef2f7"/>
 </svg>`;
-var RESIZE_SVG2 = `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M11 3v8H3M11 7l-4 4"/></svg>`;
+var RESIZE_SVG3 = `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M11 3v8H3M11 7l-4 4"/></svg>`;
 function readSavedSize() {
   try {
     const raw = window.localStorage?.getItem(SIZE_STORAGE_KEY);
@@ -4143,10 +5886,13 @@ async function setup(ctx) {
   panel.root.style.userSelect = "text";
   panel.root.style.touchAction = "pan-y";
   const petRoot = mascot.root.attachShadow({ mode: "open" });
-  petRoot.innerHTML = `<style>${CSS}${TWITCH_CSS}</style><button class="mascot" aria-label="Open KazzWare"><img draggable="false" alt="Kazz, a silver-haired cyber-scorpion companion"><span class="dot"></span></button><section class="twitch-screen" aria-label="Live Twitch chat" hidden></section>`;
+  petRoot.innerHTML = `<style>${CSS}${TWITCH_CSS}${WIDGET_SCREENS_CSS}</style><button class="mascot" aria-label="Open KazzWare"><img draggable="false" alt="Kazz, a silver-haired cyber-scorpion companion"><span class="dot"></span></button><section class="twitch-screen" aria-label="Live Twitch chat" hidden></section><section class="alt-screen phone-screen" aria-label="KazzPhone backstage group chat" hidden></section><section class="alt-screen ost-screen" aria-label="Scene OST player" hidden></section><section class="alt-screen rpg-screen" aria-label="RPG scene radar" hidden></section>`;
   const petButton = petRoot.querySelector("button");
   const petImage = petRoot.querySelector("img");
   const twitchScreen = petRoot.querySelector(".twitch-screen");
+  const phoneScreen = petRoot.querySelector(".phone-screen");
+  const ostScreen = petRoot.querySelector(".ost-screen");
+  const rpgScreen = petRoot.querySelector(".rpg-screen");
   const root = panel.root.attachShadow({ mode: "open" });
   root.innerHTML = `<style>${CSS}${STORY_CSS}${CHAT_CSS}${TWITCH_CSS}</style><section class="shell" data-screen="home" aria-label="KazzWare">
     <header class="top">
@@ -4167,7 +5913,7 @@ async function setup(ctx) {
       <span></span>
       <button class="cancel-pick" hidden>Cancel pick</button>
       <button class="cancel" hidden>Stop</button>
-      <button class="resize-handle" type="button" aria-label="Resize KazzWare window; drag corner or use arrow keys" title="Drag corner to resize · double-click to reset">${RESIZE_SVG2}</button>
+      <button class="resize-handle" type="button" aria-label="Resize KazzWare window; drag corner or use arrow keys" title="Drag corner to resize · double-click to reset">${RESIZE_SVG3}</button>
     </footer>
   </section>`;
   const clock = root.querySelector(".system-clock");
@@ -4380,7 +6126,8 @@ async function setup(ctx) {
     tab = next;
     tickClock();
     resize();
-    const launcherWidth = view?.state.settings.twitchEnabled ? mascot.root.offsetWidth || view.state.settings.twitchWidth : launcher.width();
+    const screenActive = view?.state.settings.twitchEnabled || view?.state.settings.widgetMode && view.state.settings.widgetMode !== "mascot";
+    const launcherWidth = screenActive ? mascot.root.offsetWidth || view.state.settings.twitchWidth : launcher.width();
     if (!opened)
       openBeside(mascot, panel, panelWidth, panelHeight, launcherWidth);
     opened = true;
@@ -4403,8 +6150,17 @@ async function setup(ctx) {
     panel.setVisible(false);
     paintStatus();
     twitch.sync(view);
-    if (view?.state.settings.twitchEnabled)
+    screens.sync(view);
+    toys.sync(view);
+    const mode = view?.state.settings.widgetMode ?? (view?.state.settings.twitchEnabled ? "twitch" : "mascot");
+    if (mode === "twitch")
       petRoot.querySelector(".twitch-open")?.focus();
+    else if (mode === "phone")
+      petRoot.querySelector(".ph-open")?.focus();
+    else if (mode === "ost")
+      petRoot.querySelector(".ost-open")?.focus();
+    else if (mode === "rpg")
+      petRoot.querySelector(".rpg-open")?.focus();
     else
       petButton.focus();
   }
@@ -4445,14 +6201,16 @@ async function setup(ctx) {
     for (const drag of artDrags)
       drag.cancel();
     launcher.reset();
-    if (view?.state.settings.twitchEnabled) {
+    const screenActive = view?.state.settings.twitchEnabled || view?.state.settings.widgetMode && view.state.settings.widgetMode !== "mascot";
+    if (screenActive && view) {
       const vh = window.visualViewport?.height || window.innerHeight;
       mascot.moveTo(Math.max(8, window.innerWidth - view.state.settings.twitchWidth - 24), Math.max(8, vh - view.state.settings.twitchHeight - 24));
       twitch.syncSize();
+      screens.syncSize();
     }
     panel.moveTo(Math.max(8, window.innerWidth - panelWidth - 24), 24);
     hide();
-    notify(view?.state.settings.twitchEnabled ? "Twitch chat screen reset." : "Kazz is back beside the chat.");
+    notify(screenActive ? "Floating widget screen reset." : "Kazz is back beside the chat.");
   }
   if (ctx.registerMessageAction) {
     const action = ctx.registerMessageAction({ id: "kazzware-edit", label: "Send to Kazz", onClick: (id) => {
@@ -4679,10 +6437,16 @@ async function setup(ctx) {
   const thinker = typingBubble(ctx, mascot.root, { active: () => !!chatStream, visible: () => !!chatId && !opened, width: () => view?.state.settings.commentaryWidth });
   disposers.push(() => thinker.destroy());
   let liveTwitchMessages = [];
+  const saveScreenDims = (dims) => {
+    if (!view)
+      return;
+    run("settings", { settings: { ...view.state.settings, twitchWidth: dims.width, twitchHeight: dims.height } }, `Screen widget resized to ${dims.width}×${dims.height}.`);
+  };
   const twitch = createTwitchController({
     widget: mascot,
     screen: twitchScreen,
     petButton,
+    vtuberAvatar: kazz_curled_default,
     visible: () => !!chatId && !opened,
     hasChat: () => !!chatId,
     settings: () => view?.state.settings,
@@ -4690,11 +6454,7 @@ async function setup(ctx) {
     openMenu(nextTab = "home") {
       show(nextTab);
     },
-    saveDimensions(dims) {
-      if (!view)
-        return;
-      run("settings", { settings: { ...view.state.settings, twitchWidth: dims.width, twitchHeight: dims.height } }, `Twitch screen resized to ${dims.width}×${dims.height}.`);
-    },
+    saveDimensions: saveScreenDims,
     onUpdate(messages) {
       liveTwitchMessages = messages;
       if (tab === "twitch") {
@@ -4711,6 +6471,71 @@ async function setup(ctx) {
     error: (text) => notify(text, true)
   });
   disposers.push(() => twitch.destroy());
+  const screens = createScreenWidgets({
+    widget: mascot,
+    phoneEl: phoneScreen,
+    ostEl: ostScreen,
+    rpgEl: rpgScreen,
+    petButton,
+    visible: () => !!chatId && !opened,
+    hasChat: () => !!chatId,
+    settings: () => view?.state.settings,
+    rpc,
+    openMenu(nextTab = "home") {
+      show(nextTab);
+    },
+    saveDimensions: saveScreenDims,
+    onPatch(patch) {
+      if (!view)
+        return;
+      if (patch.phoneChannel !== undefined)
+        view.state.phoneChannel = patch.phoneChannel;
+      if (patch.phoneMessages)
+        view.state.phoneMessages = patch.phoneMessages;
+      if (patch.ostTrack !== undefined)
+        view.state.ostTrack = patch.ostTrack;
+      if (patch.rpgSnapshot !== undefined)
+        view.state.rpgSnapshot = patch.rpgSnapshot;
+    },
+    error: (text) => notify(text, true)
+  });
+  disposers.push(() => screens.destroy());
+  const toys = createToysController({
+    ctx,
+    hasChat: () => !!chatId,
+    opened: () => opened,
+    settings: () => view?.state.settings,
+    rpc,
+    openArcade() {
+      show("arcade");
+    },
+    notify,
+    refreshView(patch) {
+      if (view && patch) {
+        if (patch.newsItems)
+          view.state.newsItems = patch.newsItems;
+        if (patch.trophies)
+          view.state.trophies = patch.trophies;
+        if (patch.choices)
+          view.state.choices = patch.choices;
+        if (patch.ostTrack !== undefined)
+          view.state.ostTrack = patch.ostTrack;
+        if (patch.rpgSnapshot !== undefined)
+          view.state.rpgSnapshot = patch.rpgSnapshot;
+        if (patch.ostTrack !== undefined || patch.rpgSnapshot !== undefined)
+          screens.sync(view);
+      }
+      if (tab === "arcade")
+        render();
+    }
+  });
+  disposers.push(() => toys.destroy());
+  const applyTheme = (theme = "coral") => {
+    applyThemeVars(panel.root, theme);
+    applyThemeVars(mascot.root, theme);
+    document.querySelectorAll("[data-kazzware-owned]").forEach((el) => applyThemeVars(el, theme));
+    toys.applyTheme(theme);
+  };
   const prompt = selectionPrompt(ctx.dom, {
     available: () => !!chatId && !!view && !busy && !destroyed && !picking,
     load: (id) => rpc("message", { messageId: id }),
@@ -4747,6 +6572,7 @@ async function setup(ctx) {
     panel.setSize(width, height);
     launcher.sync(!!event);
     twitch.syncSize();
+    screens.syncSize();
     const pos = panel.getPosition();
     panel.moveTo(Math.max(8, Math.min(pos.x, window.innerWidth - width - 8)), Math.max(8, Math.min(pos.y, vh - height - 8)));
     scheduleFollow();
@@ -4769,6 +6595,8 @@ async function setup(ctx) {
     prompt.reset();
     chatter.reset();
     twitch.reset();
+    screens.reset();
+    toys.reset();
     liveTwitchMessages = [];
     inline.clear();
     petDrag.cancel();
@@ -4844,6 +6672,7 @@ async function setup(ctx) {
     if (event.chatId === chatId && event.message?.content.trim()) {
       autoStory(event.message.id, true);
       twitch.onStoryActivity(event.message.id);
+      screens.onStoryActivity(event.message.id);
     }
   }));
   disposers.push(ctx.events.on("GENERATION_ENDED", (payload) => {
@@ -4851,6 +6680,8 @@ async function setup(ctx) {
     if (event.chatId === chatId && event.messageId && !event.error && ["normal", "continue", "regenerate", "swipe", "impersonate"].includes(event.generationType || "normal")) {
       autoStory(event.messageId, event.generationType === "normal" || event.generationType === "impersonate");
       twitch.onStoryActivity(event.messageId);
+      screens.onStoryActivity(event.messageId);
+      toys.onStoryActivity(event.messageId);
     }
   }));
   for (const eventName of ["MESSAGE_SWIPED", "SWIPE_EDITED", "MESSAGE_EDITED"])
@@ -4859,6 +6690,7 @@ async function setup(ctx) {
       if (event.chatId === chatId && event.message?.content.trim()) {
         autoStory(event.message.id, false);
         twitch.onStoryActivity(event.message.id);
+        screens.onStoryActivity(event.message.id);
       }
     }));
   function button(selector, handler) {
@@ -4891,11 +6723,16 @@ async function setup(ctx) {
     if (!view) {
       body.innerHTML = '<p class="empty">Connecting to this chat…</p>';
       twitch.sync(undefined);
+      screens.sync(undefined);
+      toys.sync(undefined);
       paintStatus();
       return;
     }
+    applyTheme(view.state.settings.theme);
     launcher.sync();
     twitch.sync(view);
+    screens.sync(view);
+    toys.sync(view);
     if (tab === "home")
       renderHome();
     if (tab === "edit")
@@ -4910,12 +6747,22 @@ async function setup(ctx) {
       renderTwitchTab(body, storyUI, twitchDraft, (draft) => {
         twitchDraft = draft;
       }, {
-        burst: () => twitch.burst("manual"),
-        clear: () => {
-          run("twitchClear", {}, "Twitch stream chat cleared.");
+        burst: (mode) => {
+          if (mode === "phone" || mode === "ost" || mode === "rpg")
+            screens.burst(mode, "manual");
+          else
+            twitch.burst("manual");
+        },
+        clear: (clearTarget) => {
+          if (clearTarget === "phone")
+            run("phoneClear", {}, "KazzPhone chat cleared.");
+          else
+            run("twitchClear", {}, "Twitch stream chat cleared.");
         },
         liveMessages: () => liveTwitchMessages.length ? liveTwitchMessages : view.state.twitchMessages
       });
+    if (tab === "arcade")
+      renderArcadeTab(body, storyUI, toys);
     if (tab === "notebook")
       renderNotebook();
     if (tab === "settings")
@@ -4959,8 +6806,10 @@ async function setup(ctx) {
   }
   function renderHome() {
     const s = view.state.settings;
+    const fxCount = [s.tickerEnabled, s.trophiesEnabled, s.choicesEnabled].filter(Boolean).length;
+    const screenOn = s.twitchEnabled || s.widgetMode && s.widgetMode !== "mascot";
     const shard = (key, label, tier, light) => {
-      const on = key === "commentary" ? s.commentaryEnabled : key === "naming" ? s.autoName : key === "twitch" ? s.twitchEnabled : s.galleryEnabled;
+      const on = key === "commentary" ? s.commentaryEnabled : key === "naming" ? s.autoName : key === "twitch" ? screenOn : s.galleryEnabled;
       return `<button class="shard ${tier} shard-${key}" data-go="${key}"><span class="shard-ico">${icon(key)}</span><span class="shard-label">${label}</span>${light ? `<i class="feature-light ${on ? "on" : ""}" aria-label="${on ? "On" : "Off"}"></i>` : ""}</button>`;
     };
     const leftWing = [
@@ -4973,11 +6822,12 @@ async function setup(ctx) {
       shard("chat", "Chat", "tier-core"),
       shard("timeline", "Summary+", "tier-core"),
       shard("gallery", "Gallery", "tier-core", true),
-      shard("twitch", "Twitch", "tier-tool", true)
+      shard("twitch", s.widgetMode && s.widgetMode !== "mascot" && s.widgetMode !== "twitch" ? s.widgetMode.toUpperCase() : "Twitch", "tier-tool", true)
     ].join("");
     const dock = [
       shard("commentary", "Commentary", "tier-tweak", true),
-      shard("naming", "Chat names", "tier-tweak", true)
+      shard("naming", "Chat names", "tier-tweak", true),
+      `<button class="shard tier-tweak shard-arcade" data-open-tab="arcade"><span class="shard-ico">${icon("arcade")}</span><span class="shard-label">Arcade & FX</span><i class="feature-light ${fxCount > 0 ? "on" : ""}" aria-label="${fxCount > 0 ? "On" : "Off"}"></i></button>`
     ].join("");
     body.innerHTML = `<div class="orbit">
       <div class="hud-halo" aria-hidden="true">${HALO_SVG}</div>
@@ -4990,6 +6840,7 @@ async function setup(ctx) {
       <div class="hud-dock">${dock}</div>
     </div>`;
     body.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => show(b.dataset.go)));
+    body.querySelectorAll("[data-open-tab]").forEach((b) => b.addEventListener("click", () => show(b.dataset.openTab)));
   }
   function renderEditor() {
     body.innerHTML = `${heading("PRECISION EDIT", "Editor", range ? "SELECTION" : "MESSAGE")}${targetControls()}
@@ -5096,7 +6947,7 @@ async function setup(ctx) {
     const state = view.state;
     const page = state.pages.find((p) => p.id === pageId) || state.pages.at(-1);
     pageId = page?.id || "";
-    const formatOptions = [["random", "Surprise me"], ["forum", "Reddit forum"], ["thread", "Social thread"], ["wiki", "Fandom wiki"]].map(([key, label]) => `<option value="${key}" ${key === state.settings.format ? "selected" : ""}>${label}</option>`).join("");
+    const formatOptions = [["random", "Surprise me"], ["forum", "Reddit forum"], ["thread", "Social thread"], ["wiki", "Fandom wiki"], ["fic", "AO3 fanfic"], ["video", "YouTube video"]].map(([key, label]) => `<option value="${key}" ${key === state.settings.format ? "selected" : ""}>${label}</option>`).join("");
     body.innerHTML = `${heading("FICTIONAL FANDOM", "Peanut Gallery", state.settings.galleryEnabled ? "ONLINE" : "PAUSED")}
       <label class="check feature-toggle"><span>Let the fandom comment beneath messages</span><input class="enabled" type="checkbox" role="switch" ${state.settings.galleryEnabled ? "checked" : ""}></label>
       <div class="row" style="justify-content:space-between;margin-bottom:10px">
@@ -5198,8 +7049,9 @@ async function setup(ctx) {
         <small>Your roleplay connection stays separate. Kazz never sees API keys.</small>
       </div>
       <div class="tier-card">
-        <fieldset style="margin-top:0"><legend>Window size</legend><div class="segments window-sizes" aria-label="Window size">${["compact", "standard", "wide"].map((preset) => `<button type="button" data-panel-size="${preset}" aria-pressed="${!customSize && sizePreset === preset}">${preset[0].toUpperCase() + preset.slice(1)}</button>`).join("")}</div><small>${customSize ? `Custom size: ${panelWidth}×${panelHeight}. Drag the bottom-right grip anytime.` : "Drag the bottom-right grip on any tool screen to resize freely."}</small></fieldset>
-        <fieldset class="widget-style-field"><legend>Widget style</legend><div class="segments widget-styles" aria-label="Widget style">${[["auto", "Auto"], ["peeking", "Peeking"], ["floating", "Floating"]].map(([key, label]) => `<button type="button" data-widget-style="${key}" aria-pressed="${s.widgetStyle === key}">${label}</button>`).join("")}</div><small>${s.twitchEnabled ? "Twitch chat screen mode is replacing Kazz’s launcher widget (toggle in Twitch tab)." : "Auto peeks on small screens. Drag the peeker to either edge."}</small></fieldset>
+        <fieldset style="margin-top:0"><legend>HUD color theme</legend><div class="segments hud-themes" aria-label="HUD theme">${THEME_LIST.map((t) => `<button type="button" data-theme="${t.id}" aria-pressed="${s.theme === t.id}"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${t.swatch};margin-right:5px"></span>${t.label}</button>`).join("")}</div></fieldset>
+        <fieldset style="margin-top:10px"><legend>Window size</legend><div class="segments window-sizes" aria-label="Window size">${["compact", "standard", "wide"].map((preset) => `<button type="button" data-panel-size="${preset}" aria-pressed="${!customSize && sizePreset === preset}">${preset[0].toUpperCase() + preset.slice(1)}</button>`).join("")}</div><small>${customSize ? `Custom size: ${panelWidth}×${panelHeight}. Drag the bottom-right grip anytime.` : "Drag the bottom-right grip on any tool screen to resize freely."}</small></fieldset>
+        <fieldset class="widget-style-field"><legend>Widget style</legend><div class="segments widget-styles" aria-label="Widget style">${[["auto", "Auto"], ["peeking", "Peeking"], ["floating", "Floating"]].map(([key, label]) => `<button type="button" data-widget-style="${key}" aria-pressed="${s.widgetStyle === key}">${label}</button>`).join("")}</div><small>${s.widgetMode !== "mascot" ? `Screen mode (${s.widgetMode}) is replacing Kazz’s launcher widget (configure in Twitch tab).` : "Auto peeks on small screens. Drag the peeker to either edge."}</small></fieldset>
         <label class="field" style="margin-bottom:4px">Mascot size (<output class="size-value">${s.mascotSize}</output> px)<input class="size" type="range" min="70" max="180" value="${s.mascotSize}"></label>
         <div class="row" style="margin-top:10px"><button type="button" class="quiet-btn recover-widget">Reset widget position</button><button type="button" class="quiet-btn reset-panel-size">Reset window size</button></div>
       </div>
@@ -5214,12 +7066,13 @@ async function setup(ctx) {
           <label class="field" style="margin:0">Working context (5–100)<input class="context" type="number" min="5" max="100" value="${s.contextMessages}"></label>
           <label class="field" style="margin:0">Gallery interval<input class="interval" type="number" min="1" max="100" value="${s.interval}"></label>
         </div>
-        <label class="field" style="margin-bottom:4px">Gallery format<select class="format">${[["random", "Surprise me"], ["forum", "AITA / discussion forum"], ["thread", "Fandom social thread"], ["wiki", "Unofficial wiki"]].map(([key, label]) => `<option value="${key}" ${key === s.format ? "selected" : ""}>${label}</option>`).join("")}</select></label>
+        <label class="field" style="margin-bottom:4px">Gallery format<select class="format">${[["random", "Surprise me"], ["forum", "AITA / discussion forum"], ["thread", "Fandom social thread"], ["wiki", "Unofficial wiki"], ["fic", "AO3 fanfic"], ["video", "YouTube video essay"]].map(([key, label]) => `<option value="${key}" ${key === s.format ? "selected" : ""}>${label}</option>`).join("")}</select></label>
       </details>
       <div class="row" style="margin-top:14px"><button class="primary save-settings" data-mutate>Save settings</button><button class="quiet-btn reload-state">Reload</button></div>
       <div class="note">Only context needed for the task goes to your chosen connection.</div>`;
     const read = () => ({
       ...view.state.settings,
+      theme: body.querySelector("[data-theme][aria-pressed=true]")?.dataset.theme ?? view.state.settings.theme,
       chatMaxWords: Number(body.querySelector(".chat-max-words").value),
       maxOutputTokens: Number(body.querySelector(".max-output-tokens").value),
       widgetStyle: body.querySelector("[data-widget-style][aria-pressed=true]").dataset.widgetStyle,
@@ -5229,6 +7082,12 @@ async function setup(ctx) {
       format: body.querySelector(".format").value,
       mascotSize: Number(body.querySelector(".size").value)
     });
+    body.querySelectorAll("[data-theme]").forEach((btn) => btn.addEventListener("click", () => {
+      const nextTheme = btn.dataset.theme;
+      body.querySelectorAll("[data-theme]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      applyTheme(nextTheme);
+      settingsDraft = read();
+    }));
     body.querySelectorAll("[data-panel-size]").forEach((btn) => btn.addEventListener("click", () => {
       const preset = btn.dataset.panelSize;
       applySizePreset(preset);
