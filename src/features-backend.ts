@@ -53,7 +53,7 @@ export function galleryFormatGuide(format: GalleryPage['format']): string {
 }
 
 export async function runTwitchTick(job: FeatureJob, data: Record<string, unknown>) {
-  if (!job.state.settings.twitchEnabled) return null;
+  if (job.state.settings.workshopOnly || !job.state.settings.twitchEnabled) return null;
   const context = await job.context(typeof data.messageId === 'string' ? data.messageId : undefined);
   const moodGuide: Record<string, string> = {
     chaotic: 'Fast-paced unhinged Twitch chatters: jokes, panic, shipping, emotes (KEKW, PogChamp, monkaS, OMEGALUL, CatJam, NotLikeThis, ICANT, modCheck), and an occasional Kazz cameo (badge "KAZZ").',
@@ -166,7 +166,7 @@ export async function runTwitchTick(job: FeatureJob, data: Record<string, unknow
 }
 
 export async function runPhoneTick(job: FeatureJob, data: Record<string, unknown>) {
-  if (job.state.settings.widgetMode !== 'phone') return null;
+  if (job.state.settings.workshopOnly || job.state.settings.widgetMode !== 'phone') return null;
   const context = await job.context(typeof data.messageId === 'string' ? data.messageId : undefined);
   const recent = job.state.phoneMessages.slice(-12).map(m => `${m.sender}${m.own ? ' [YOU/DIRECTOR]' : ''}: ${m.text}`);
   const reason = typeof data.reason === 'string' ? data.reason : 'periodic';
@@ -370,6 +370,7 @@ export async function runChoicesTick(job: FeatureJob): Promise<ChoiceCard[]> {
 
 export async function runFxPulse(job: FeatureJob, messageId?: string) {
   const s = job.state.settings;
+  if (s.workshopOnly) return null;
   const needOst = s.widgetMode === 'ost' && s.ostAutoUpdate;
   const needRpg = s.widgetMode === 'rpg' && s.rpgAutoUpdate;
   const needNews = s.tickerEnabled;

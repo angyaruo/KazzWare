@@ -316,9 +316,9 @@ export class KazzService {
       case 'ask': expectConversation(job.state, data.conversationId); await this.ask(job, string(data.text, 'Request')); return this.view(job);
       case 'summary': await this.summarize(job); return this.view(job);
       case 'lorebook': await this.lorebook(job); return this.view(job);
-      case 'gallery': if (!job.state.settings.galleryEnabled) throw new Error('Enable the Peanut Gallery first.'); await this.gallery(job); return this.view(job);
+      case 'gallery': if (job.state.settings.workshopOnly) throw new Error('Turn off Workshop-only mode in Settings to use Peanut Gallery.'); if (!job.state.settings.galleryEnabled) throw new Error('Enable the Peanut Gallery first.'); await this.gallery(job); return this.view(job);
       case 'tick': {
-        if (!job.state.settings.galleryEnabled || data.generationType !== 'normal' || data.error || typeof data.messageId !== 'string') return null;
+        if (job.state.settings.workshopOnly || !job.state.settings.galleryEnabled || data.generationType !== 'normal' || data.error || typeof data.messageId !== 'string') return null;
         const message = (await this.messages(job)).find(m => m.id === data.messageId);
         if (!message || message.is_user || job.state.counted.includes(message.id)) return null;
         job.state.counted.push(message.id); job.state.counted = job.state.counted.slice(-2000); job.state.count++;
@@ -344,7 +344,7 @@ export class KazzService {
     }
   }
   private async commentary(job: Job, data: Record<string, unknown>) {
-    if (!job.state.settings.commentaryEnabled) return null;
+    if (job.state.settings.workshopOnly || !job.state.settings.commentaryEnabled) return null;
     const message = (await this.messages(job)).at(-1);
     if (!message || message.id !== data.messageId || !message.content.trim() || !sameMessage(message, String(data.expected), Number(data.swipe))) return null;
     const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([message.id, message.swipe_id, message.content])));

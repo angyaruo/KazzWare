@@ -209,11 +209,103 @@ nav button:hover:enabled {
 }
 nav button.active {
   color: #fff;
-  background: rgba(255, 88, 102, 0.14);
+  background: var(--realm-soft, rgba(255, 88, 102, 0.14));
+  border-color: var(--realm-border, var(--coral-hairline));
+  box-shadow: inset 2px 0 0 var(--realm-accent, var(--coral));
+}
+nav button.nav-realm {
+  margin-left: auto;
+  color: var(--ice);
+  border-color: rgba(182, 216, 234, 0.24);
+  background: rgba(182, 216, 234, 0.08);
+  font-weight: 700;
+}
+[data-realm=toolkit] nav button.nav-realm {
+  color: var(--coral-bright);
   border-color: var(--coral-hairline);
-  box-shadow: inset 2px 0 0 var(--coral);
+  background: var(--coral-soft);
+}
+nav button.nav-realm:hover:enabled {
+  border-color: var(--coral);
+  color: #fff;
 }
 .nav-index { display: none; }
+
+/* Dual-realm identity tokens: Toolkit (cool tactical focus) vs Playground (vibrant chaos) */
+.shell[data-realm=toolkit] {
+  --realm-accent: var(--ice, #b6d8ea);
+  --realm-bright: #eef8ff;
+  --realm-soft: rgba(182, 216, 234, 0.14);
+  --realm-border: rgba(182, 216, 234, 0.42);
+}
+.shell[data-realm=playground] {
+  --realm-accent: var(--coral, #ff5866);
+  --realm-bright: var(--coral-bright, #ff7c87);
+  --realm-soft: var(--coral-soft, rgba(255, 88, 102, 0.16));
+  --realm-border: var(--coral-hairline, rgba(255, 88, 102, 0.44));
+}
+
+/* Home HUD Realm Switcher (Toolkit vs Playground) */
+.realm-switch-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 4px;
+  pointer-events: auto;
+}
+.realm-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(9, 11, 17, 0.80);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
+}
+.realm-pill {
+  min-height: 26px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: 700 10.5px/1 var(--mono);
+  letter-spacing: .05em;
+  transition: background .16s, color .16s, border-color .16s, box-shadow .16s;
+}
+.realm-pill[aria-pressed=true][data-realm=toolkit] {
+  background: rgba(182, 216, 234, 0.16);
+  border-color: rgba(182, 216, 234, 0.48);
+  color: #eef8ff;
+  box-shadow: 0 0 12px rgba(182, 216, 234, 0.16);
+}
+.realm-pill[aria-pressed=true][data-realm=playground] {
+  background: var(--coral-soft);
+  border-color: var(--coral);
+  color: #fff;
+  box-shadow: 0 0 14px var(--coral-soft);
+}
+.realm-workshop-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(182, 216, 234, 0.34);
+  background: rgba(9, 11, 17, 0.78);
+  color: var(--ice);
+  font: 700 10px/1 var(--mono);
+  letter-spacing: .06em;
+}
+.realm-workshop-badge button {
+  min-height: 20px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  color: #fff;
+}
 
 /* ==========================================================================
    HOME HUD — Airy floating holographic halo around unobstructed Kazz
@@ -295,6 +387,10 @@ nav button.active {
   border-color: var(--coral);
   color: var(--coral-bright);
 }
+.shell[data-realm=playground] .hud-core-tag {
+  color: var(--coral-bright);
+  border-color: var(--coral-hairline);
+}
 
 /* Holographic left & right wing columns */
 .hud-wing {
@@ -360,19 +456,19 @@ nav button.active {
   white-space: nowrap;
 }
 
-/* Tier 1 — Primary Core Workspaces (Chat, Editor, Summary+, Gallery) */
+/* Tier 1 — Primary Core Workspaces (Chat, Editor, Summary+, Gallery, Twitch, Arcade) */
 .shard.tier-core {
   min-height: 44px;
   padding: 7px 9px;
-  border-color: var(--coral-hairline);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42), 0 0 14px var(--coral-soft), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  border-color: var(--realm-border, var(--coral-hairline));
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42), 0 0 14px var(--realm-soft, var(--coral-soft)), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 .shard.tier-core .shard-ico {
   width: 26px;
   height: 26px;
-  background: var(--coral-soft);
-  border-color: var(--coral-hairline);
-  color: var(--coral-bright);
+  background: var(--realm-soft, var(--coral-soft));
+  border-color: var(--realm-border, var(--coral-hairline));
+  color: var(--realm-bright, var(--coral-bright));
 }
 .shard.tier-core .shard-label {
   font-weight: 700;
@@ -380,7 +476,7 @@ nav button.active {
   color: #fff;
 }
 
-/* Tier 2 — Supporting Utility Tools (Swipes, De-slop, Notebook) */
+/* Tier 2 — Supporting Tools & Secondary Modes */
 .shard.tier-tool {
   min-height: 38px;
   padding: 6px 10px;
@@ -394,9 +490,9 @@ nav button.active {
 
 .shard:hover:enabled {
   transform: translateY(-1px) !important;
-  border-color: var(--coral);
-  background: linear-gradient(135deg, var(--coral-soft), rgba(16, 19, 27, 0.85));
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 0 18px var(--coral-soft);
+  border-color: var(--realm-accent, var(--coral));
+  background: linear-gradient(135deg, var(--realm-soft, var(--coral-soft)), rgba(16, 19, 27, 0.85));
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 0 18px var(--realm-soft, var(--coral-soft));
   color: #fff;
 }
 .shard:active:enabled { transform: translateY(0) !important; }

@@ -217,7 +217,8 @@ export function createToysController(options: Options) {
   }, 6500);
 
   function renderTicker() {
-    const enabled = !!options.settings()?.tickerEnabled && options.hasChat();
+    const s = options.settings();
+    const enabled = !!s?.tickerEnabled && !s?.workshopOnly && options.hasChat();
     tickerPortal.hidden = !enabled || tickerHidden;
     if (tickerPortal.hidden) return;
     const item = newsItems[newsIndex % Math.max(1, newsItems.length)];
@@ -226,7 +227,8 @@ export function createToysController(options: Options) {
   }
 
   function showTrophyToast(trophy: Trophy) {
-    if (!options.settings()?.trophiesEnabled || !options.hasChat()) return;
+    const s = options.settings();
+    if (!s?.trophiesEnabled || s?.workshopOnly || !options.hasChat()) return;
     clearTimeout(trophyTimer);
     trophyRoot.querySelector('.tr-ico')!.textContent = trophy.icon || '🏆';
     trophyRoot.querySelector('.tr-eyebrow')!.textContent = `ACHIEVEMENT UNLOCKED · ${trophy.rarity.toUpperCase()}`;
@@ -253,7 +255,8 @@ export function createToysController(options: Options) {
   }
 
   function renderChoices() {
-    const enabled = !!options.settings()?.choicesEnabled && options.hasChat();
+    const s = options.settings();
+    const enabled = !!s?.choicesEnabled && !s?.workshopOnly && options.hasChat();
     choicesPortal.hidden = !enabled || choicesHidden || options.opened();
     if (choicesPortal.hidden) return;
     const list = choicesRoot.querySelector<HTMLElement>('.ch-list')!;
@@ -351,7 +354,7 @@ export function createToysController(options: Options) {
 
   async function runPulse(messageId?: string) {
     const s = options.settings();
-    if (destroyed || !options.hasChat() || !s?.connectionId) return;
+    if (destroyed || !options.hasChat() || !s?.connectionId || s?.workshopOnly) return;
     if (!s.tickerEnabled && !s.trophiesEnabled && !s.choicesEnabled && !(s.widgetMode === 'ost' && s.ostAutoUpdate) && !(s.widgetMode === 'rpg' && s.rpgAutoUpdate)) return;
     const reqEpoch = epoch;
     try {
@@ -403,6 +406,7 @@ export function createToysController(options: Options) {
       for (const t of view.state.trophies || []) seenTrophies.add(t.id);
       trophies = view.state.trophies || [];
     }
+    if (options.settings()?.workshopOnly) trophyPortal.hidden = true;
     renderTicker();
     renderChoices();
   }
