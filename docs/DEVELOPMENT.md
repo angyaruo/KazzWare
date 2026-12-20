@@ -1,6 +1,6 @@
 # Development and manual installation
 
-KazzWare uses Lumiverse's public Spindle APIs. Requires Lumiverse 1.2.5+, Bun 1.4.4+, and a configured model connection. The repository tracks both prebuilt ESM bundles in `dist/`; the custom build embeds mascot artwork and its local display font. There are no runtime npm dependencies.
+KazzWare uses Lumiverse's public Spindle APIs. It requires Lumiverse 1.3.0+ with the UUID helper and a configured model connection. Use Bun 1.4.4 to reproduce the two prebuilt ESM bundles in `dist/`. The build embeds full-resolution WebP artwork and a local display font. There are no runtime npm dependencies.
 
 ## Build and check
 

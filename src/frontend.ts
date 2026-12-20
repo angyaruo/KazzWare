@@ -1,4 +1,4 @@
-import { frontendIdentity } from './identity';
+import { frontendIdentity, nativeIdentity, STARTUP_DELAYS } from './identity';
 import { typingBubble } from './typing-bubble';
 import { mountChat, paintChatStream, CHAT_CSS, type ChatStream } from './chat-ui';
 import type { SpindleFrontendContext, SpindleSandboxFrameHandle } from 'lumiverse-spindle-types';
@@ -110,25 +110,16 @@ function writeSavedSize(preset: SizePreset, custom?: PanelDimensions) {
   } catch { /* Ignore restricted storage. */ }
 }
 
-export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
+export function setup(ctx: SpindleFrontendContext): () => void {
   const stateAPI = ctx.state;
-  if (!stateAPI) throw new Error('KazzWare requires the Lumiverse 1.3.0 frontend state API. Update Lumiverse and reload.');
-  ctx.deferReady();
-  const client = await frontendIdentity(ctx);
+  if (!stateAPI) return startupNotice(ctx, 'Update Lumiverse to 1.3.0 or newer and reload. KazzWare needs the frontend state API.');
+  let client = '';
+  let startup: AbortController | undefined;
+  let connectionError = '';
   let sequence = 0;
   const nextId = () => `${client}:${++sequence}`;
   const disposers: (() => void)[] = [];
-  // Font faces live in the document so they resolve inside both shadow roots.
-  const fontStyle = document.createElement('style'); fontStyle.dataset.kazzwareFont = ''; fontStyle.textContent = FONT_CSS + `
-    /* Lumiverse wraps a float root in content + widget divs. Scope this to our
-       marked panel only; transparent gaps must reach the native chat. */
-    div:has(> div > [data-kazzware-surface]), div:has(> [data-kazzware-surface]) { pointer-events:none!important; touch-action:auto!important; box-shadow:none!important }
-    [data-kazzware-target] { outline:1.5px dashed rgba(182,216,234,.78)!important; outline-offset:-3px }
-    [data-kazzware-candidate] { outline:2px solid #ff5866!important; outline-offset:-3px; cursor:crosshair!important }
-  `;
-  document.head.append(fontStyle); disposers.push(() => fontStyle.remove());
-
-  let binding = nextId(); let chatId: string | null = null;
+  let binding = ''; let chatId: string | null = null;
   let destroyed = false; let opened = false; let tab: Tab = 'home'; let view: View | undefined;
   let target: Message | undefined; let range: Range | undefined; let selectionRequest = 0;
   let following = true; let picking = false; let followTimer: ReturnType<typeof setTimeout> | undefined; let autoPending = ''; let autoToken = 0;
@@ -145,11 +136,26 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
   let customSize: PanelDimensions | undefined = savedSize.custom;
 
   const pending = new Map<string, { resolve: (result: unknown) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout>; stream?: (stream: NonNullable<Reply['stream']>) => void }>();
-  const mascot = positioned(ctx.ui.createFloatWidget({ width: 110, height: 110, initialPosition: { x: Math.max(0, window.innerWidth - 125), y: Math.max(0, window.innerHeight - 245) }, snapToEdge: false, chromeless: true, touchScrollMode: 'native', tooltip: 'KazzWare · your in-chat accomplice' }), 110, 110);
+  let mascot: ReturnType<typeof positioned>;
+  try {
+    mascot = positioned(ctx.ui.createFloatWidget({ width: 110, height: 110, initialPosition: { x: Math.max(0, window.innerWidth - 125), y: Math.max(0, window.innerHeight - 245) }, snapToEdge: false, chromeless: true, touchScrollMode: 'native', tooltip: 'KazzWare · your in-chat accomplice' }), 110, 110);
+  } catch (error) {
+    if (!(error instanceof Error && error.message.includes('PERMISSION_DENIED:ui_panels'))) throw error;
+    return startupNotice(ctx, 'Grant KazzWare the UI Panels permission in Extensions, then restart KazzWare and refresh Lumiverse.');
+  }
   const initialDims = customSize ?? SIZE_PRESETS[sizePreset];
   let panelWidth = Math.min(initialDims.width, window.innerWidth - 16);
   let panelHeight = Math.min(initialDims.height, window.innerHeight - 24);
   const panel = positioned(ctx.ui.createFloatWidget({ width: panelWidth, height: panelHeight, initialPosition: { x: Math.max(8, window.innerWidth - panelWidth - 24), y: 12 }, snapToEdge: false, chromeless: true, touchScrollMode: 'native', tooltip: 'KazzWare' }), panelWidth, panelHeight);
+  // Font faces live in the document so they resolve inside both shadow roots.
+  const fontStyle = document.createElement('style'); fontStyle.dataset.kazzwareFont = ''; fontStyle.textContent = FONT_CSS + `
+    /* Lumiverse wraps a float root in content + widget divs. Scope this to our
+       marked panel only; transparent gaps must reach the native chat. */
+    div:has(> div > [data-kazzware-surface]), div:has(> [data-kazzware-surface]) { pointer-events:none!important; touch-action:auto!important; box-shadow:none!important }
+    [data-kazzware-target] { outline:1.5px dashed rgba(182,216,234,.78)!important; outline-offset:-3px }
+    [data-kazzware-candidate] { outline:2px solid #ff5866!important; outline-offset:-3px; cursor:crosshair!important }
+  `;
+  document.head.append(fontStyle); disposers.push(() => fontStyle.remove());
   for (const widget of [mascot, panel]) { widget.root.style.width = '100%'; widget.root.style.height = '100%'; }
   panel.root.dataset.kazzwareSurface = '';
   panel.root.style.pointerEvents = 'none';
@@ -269,11 +275,24 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
 
   function rpc<T = unknown>(action: string, data: Record<string, unknown> = {}, stream?: (stream: NonNullable<Reply['stream']>) => void): Promise<T> {
     if (destroyed) return Promise.reject(new Error('KazzWare closed.'));
+    if (!client || !binding || (!view && action !== 'bind' && action !== 'cancel')) return Promise.reject(new Error('KazzWare is still connecting.'));
     const id = nextId();
+    const request = { channel: CHANNEL, client, binding, chatId, id, action, data };
     return new Promise<T>((resolve, reject) => {
-      const timer = setTimeout(() => { pending.delete(id); reject(new Error('Kazz did not receive a response. Reload to check completed changes.')); }, 610_000);
-      pending.set(id, { resolve: result => resolve(result as T), reject, timer, stream });
-      ctx.sendToBackend({ channel: CHANNEL, client, binding, chatId, id, action, data });
+      const delays = action === 'bind' && chatId ? [...STARTUP_DELAYS] : [610_000];
+      function send() {
+        const delay = delays.shift();
+        if (!delay) {
+          pending.delete(id);
+          reject(new Error(action === 'bind' ? 'Lumiverse did not answer. Check your connection and try again.' : 'Kazz did not receive a response. Reload to check completed changes.'));
+          return;
+        }
+        const timer = setTimeout(send, delay);
+        pending.set(id, { resolve: result => resolve(result as T), reject, timer, stream });
+        try { ctx.sendToBackend(request); }
+        catch (error) { clearTimeout(timer); pending.delete(id); reject(error); }
+      }
+      send();
     });
   }
 
@@ -300,6 +319,7 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
       if (origin === binding && !destroyed) {
         if (action === 'ask') { chatStream = undefined; thinker.sync(); }
         notify(err instanceof Error ? err.message : 'Something went wrong.', true);
+        if (action === 'bind') { connectionError = status; render(); return false; }
         try { const refreshed = await rpc<View>('load'); if (origin === binding) { view = refreshed; await refreshTarget(); if (origin === binding) render(); } } catch { /* Preserve the original error. */ }
       }
       return false;
@@ -423,7 +443,7 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
   }
 
   async function selectMessage(id: string, highlighted = '', automatic = false) {
-    if (busy || !chatId || (automatic && (!following || picking))) return;
+    if (busy || !chatId || !view || (automatic && (!following || picking))) return;
     const destination: Tab = picking && ['swipes', 'timeline'].includes(tab) ? tab : 'edit';
     if (!automatic) {
       stopPicking(); pinTarget();
@@ -636,18 +656,46 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
   };
   window.addEventListener('resize', resize); window.visualViewport?.addEventListener('resize', resize);
   disposers.push(() => { window.removeEventListener('resize', resize); window.visualViewport?.removeEventListener('resize', resize); });
-  const heartbeat = setInterval(() => { if (chatId) void rpc('heartbeat').catch(() => {}); }, 45_000); disposers.push(() => clearInterval(heartbeat));
+  const heartbeat = setInterval(() => { if (view) void rpc('heartbeat').catch(() => {}); }, 45_000); disposers.push(() => clearInterval(heartbeat));
+
+  async function connect() {
+    const attempt = new AbortController();
+    startup = attempt;
+    notify('Connecting to this chat…');
+    try {
+      if (!client) {
+        const id = nativeIdentity(ctx) ?? await frontendIdentity(ctx, attempt.signal);
+        if (attempt.signal.aborted) return;
+        client = id;
+      }
+      binding = nextId();
+      await run('bind', {}, 'Kazz is here. Pick a message or ask a favor.');
+    } catch (err) {
+      if (attempt.signal.aborted) return;
+      connectionError = err instanceof Error ? err.message : 'Could not connect to Lumiverse.';
+      notify(connectionError, true);
+      render();
+    } finally {
+      if (startup === attempt) startup = undefined;
+    }
+  }
 
   function changeChat(value: unknown) {
     const next = value && typeof value === 'object' && 'chatId' in value ? (value as { chatId: string | null }).chatId : null;
-    if (next === chatId && view) return;
+    if (next === chatId && (view || startup)) return;
+    startup?.abort();
+    connectionError = '';
     prompt.reset(); chatter.reset(); twitch.reset(); screens.reset(); toys.reset(); liveTwitchMessages = []; inline.clear(); petDrag.cancel(); panelDrag.cancel(); panelResize.cancel();
     for (const item of pending.values()) { clearTimeout(item.timer); item.reject(new Error('Chat changed.')); } pending.clear();
     stopPicking(); following = true; invalidateSelection(); clearTimeout(followTimer);
-    binding = nextId(); chatId = next; view = undefined; target = undefined; range = undefined; direction = ''; askDraft = ''; chatStream = undefined; slopDraft = undefined; settingsDraft = undefined; pageId = ''; timelineShown = 30; commentaryDraft = {}; namingDraft = {}; twitchDraft = {}; busy = 0;
+    binding = ''; chatId = next; view = undefined; target = undefined; range = undefined; direction = ''; askDraft = ''; chatStream = undefined; slopDraft = undefined; settingsDraft = undefined; pageId = ''; timelineShown = 30; commentaryDraft = {}; namingDraft = {}; twitchDraft = {}; busy = 0;
     frame?.destroy(); frame = undefined; mascot.setVisible(!!chatId); panel.setVisible(!!chatId && opened); inputAction.setEnabled(!!chatId);
     render();
-    if (chatId) void run('bind', {}, 'Kazz is here. Pick a message or ask a favor.'); else { void rpc('bind').catch(() => {}); notify('Open a chat to wake Kazz.'); }
+    if (chatId) void connect();
+    else {
+      if (client) { binding = nextId(); void rpc('bind').catch(() => {}); }
+      notify('Open a chat to wake Kazz.');
+    }
   }
   disposers.push(stateAPI.subscribe('chat.active', changeChat));
   disposers.push(ctx.events.on('GENERATION_ENDED', payload => {
@@ -694,7 +742,13 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
       b.setAttribute('aria-current', active ? 'page' : 'false');
       if (active && typeof b.scrollIntoView === 'function') b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
-    if (!view) { body.innerHTML = '<p class="empty">Connecting to this chat…</p>'; twitch.sync(undefined); screens.sync(undefined); toys.sync(undefined); paintStatus(); return; }
+    if (!view) {
+      body.innerHTML = connectionError
+        ? `<div class="empty"><p role="alert">${e(connectionError)}</p><button type="button" class="primary retry-bind">Reconnect</button></div>`
+        : '<p class="empty">Connecting to this chat…</p>';
+      button('.retry-bind', () => changeChat({ chatId }));
+      twitch.sync(undefined); screens.sync(undefined); toys.sync(undefined); paintStatus(); return;
+    }
     applyTheme(view.state.settings.theme);
     launcher.sync();
     twitch.sync(view);
@@ -1003,11 +1057,21 @@ export async function setup(ctx: SpindleFrontendContext): Promise<() => void> {
     button('.reload-state', () => { settingsDraft = undefined; void run('load', {}, 'Reloaded.'); });
   }
 
-  panel.setVisible(false); mascot.setVisible(false); resize(); changeChat(stateAPI.get('chat.active')); ctx.ready();
+  panel.setVisible(false); mascot.setVisible(false); resize(); ctx.ready(); changeChat(stateAPI.get('chat.active'));
   return () => {
     if (destroyed) return;
+    startup?.abort();
     void rpc('cancel').catch(() => {}); destroyed = true;
     for (const item of pending.values()) { clearTimeout(item.timer); item.reject(new Error('KazzWare unloaded.')); } pending.clear();
     for (const dispose of disposers.reverse()) dispose(); frame?.destroy(); mascot.destroy(); panel.destroy();
   };
+}
+
+function startupNotice(ctx: SpindleFrontendContext, message: string) {
+  const action = ctx.ui.registerInputBarAction({ id: 'kazzware-open', label: 'KazzWare', subtitle: 'Setup required', iconUrl: cover });
+  const off = action.onClick(() => {
+    ctx.ui.showModal({ title: 'KazzWare setup' }).root.textContent = message;
+  });
+  ctx.ready();
+  return () => { off(); action.destroy(); };
 }

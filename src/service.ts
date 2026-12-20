@@ -1,4 +1,4 @@
-import { hostUUID, identityRequest } from './identity';
+import { hostUUID, identityRequest, requireUUID } from './identity';
 import { limitReply, replyLengthInstruction } from './reply-length';
 import { answerPreview } from './answer-stream';
 import { conversationInfo, expectConversation, newConversation, switchConversation } from './conversations';
@@ -54,7 +54,11 @@ export class KazzService {
     const clientKey = this.key(user, req.client);
     let binding = this.bindings.get(clientKey);
     if (binding?.session && binding.session !== session) return;
-    if (req.action === 'bind') {
+    if (req.action === 'bind' && (binding?.token !== req.binding || binding.chatId !== req.chatId)) {
+      if (binding && binding.token.startsWith(req.client + ':') && req.binding.startsWith(req.client + ':')) {
+        const previous = Number(binding.token.slice(req.client.length + 1));
+        if (Number(req.binding.slice(req.client.length + 1)) <= previous) return;
+      }
       if (binding) this.cancel(binding);
       binding = { chatId: req.chatId, token: req.binding, session, controllers: new Set(), commentaryControllers: new Set(), twitchControllers: new Set(), widgetControllers: new Set(), fxControllers: new Set(), touched: Date.now() };
       this.bindings.set(clientKey, binding);
@@ -176,7 +180,8 @@ export class KazzService {
   private async dispatch(job: Job): Promise<unknown> {
     const data = job.request.data!;
     switch (job.request.action) {
-      case 'bind': case 'load': return this.view(job);
+      case 'bind': requireUUID(this.api); return this.view(job);
+      case 'load': return this.view(job);
       case 'newConversation': {
         expectConversation(job.state, data.conversationId);
         newConversation(job.state, await hostUUID(this.api)); await this.save(job); return this.view(job);
