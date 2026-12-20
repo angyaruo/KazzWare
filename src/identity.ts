@@ -13,8 +13,14 @@ export async function hostUUID(api: SpindleAPI): Promise<string> {
   return id;
 }
 
-/** The public UUID API is backend-only. Bootstrap a host-generated client UUID
- * through the authenticated per-document route before any ordinary RPC. */
+export function nativeIdentity(ctx: SpindleFrontendContext): string | undefined {
+  const { uuid } = ctx as SpindleFrontendContext & { readonly uuid?: { v4(): string } };
+  if ((ctx.host?.capabilities?.['frontend-uuid-v1'] ?? 0) < 1 || typeof uuid?.v4 !== 'function') return;
+  const id = uuid.v4();
+  if (!UUID_V4.test(id)) throw new Error('Lumiverse returned an invalid KazzWare identity.');
+  return id;
+}
+
 export async function identityRequest(api: SpindleAPI, payload: unknown, user: string, session?: string): Promise<boolean> {
   let value: Record<string, unknown>;
   try { value = object(payload); } catch { return false; }
@@ -28,30 +34,47 @@ export async function identityRequest(api: SpindleAPI, payload: unknown, user: s
   return true;
 }
 
+export const STARTUP_DELAYS = [1_500, 3_500, 10_000] as const;
 let setupSequence = 0;
-export function frontendIdentity(ctx: SpindleFrontendContext): Promise<string> {
+export function frontendIdentity(ctx: SpindleFrontendContext, signal?: AbortSignal): Promise<string> {
   if (!ctx.frontendSessionId) return Promise.reject(new Error(UUID_COMPATIBILITY));
   // A short-lived correlation tag, not a UUID or an authorization token. The
   // host routes the reply by its own authenticated frontend session identity.
   const nonce = `${ctx.frontendSessionId}:${Date.now()}:${performance.now()}:${++setupSequence}`;
   return new Promise((resolve, reject) => {
     let off = () => {};
-    const timer = setTimeout(() => { off(); reject(new Error('KazzWare could not obtain a Lumiverse UUID. Restart KazzWare and check that Lumiverse supports uuid-v1.')); }, 15_000);
+    let timer: ReturnType<typeof setTimeout>;
+    function cleanup() {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
+      off();
+    }
+    function abort() { cleanup(); reject(new Error('KazzWare unloaded.')); }
+    const delays = [...STARTUP_DELAYS];
+    function send() {
+      const delay = delays.shift();
+      if (!delay) {
+        cleanup();
+        reject(new Error('Lumiverse did not answer the startup request. Check your connection and try again.'));
+        return;
+      }
+      timer = setTimeout(send, delay);
+      try { ctx.sendToBackend({ channel: CHANNEL, action: 'identity', nonce }); }
+      catch (error) { cleanup(); reject(error); }
+    }
     try {
+      if (signal?.aborted) return abort();
+      signal?.addEventListener('abort', abort);
       off = ctx.onBackendMessage(payload => {
         let reply: Record<string, unknown>; try { reply = object(payload); } catch { return; }
         if (reply.channel !== CHANNEL || reply.action !== 'identity' || reply.nonce !== nonce) return;
-        clearTimeout(timer); off();
+        cleanup();
         if (typeof reply.error === 'string') reject(new Error(reply.error));
         else if (typeof reply.client === 'string' && UUID_V4.test(reply.client)) resolve(reply.client);
         else reject(new Error('Lumiverse returned an invalid KazzWare identity.'));
       });
-      // Lumiverse queues backend messages until ready(), including replies to
-      // frontend-initiated requests during async setup. Listen first, release
-      // that queue, then request the identity; awaiting before ready deadlocks.
-      ctx.ready();
-      ctx.sendToBackend({ channel: CHANNEL, action: 'identity', nonce });
+      send();
     }
-    catch (error) { clearTimeout(timer); off(); reject(error); }
+    catch (error) { cleanup(); reject(error); }
   });
 }

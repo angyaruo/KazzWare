@@ -5,7 +5,7 @@ import { setup } from '../src/frontend';
 import { deferred, fake, until } from './fake';
 const cleanups: (() => void)[] = [];
 afterEach(() => { while (cleanups.length) cleanups.pop()!(); });
-async function harness(plainHTTP = false) {
+async function harness(plainHTTP = false, options: { native?: boolean; noUUID?: boolean; drop?: 'identity' | 'bind' | 'all'; failBind?: boolean } = {}) {
   const dom = new JSDOM('<!doctype html><html><body></body></html>', { pretendToBeVisual: true, url: plainHTTP ? 'http://192.0.2.1:7860' : 'https://lumiverse.test' });
   // The in-process fake backend shares globals with jsdom; retain its WebCrypto digest.
   Object.defineProperty(dom.window.crypto, 'subtle', { value: globalThis.crypto.subtle });
@@ -17,7 +17,10 @@ async function harness(plainHTTP = false) {
   const previous = new Map<string, PropertyDescriptor | undefined>();
   for (const [key, value] of Object.entries({ window: dom.window, document: dom.window.document, Node: dom.window.Node, Element: dom.window.Element, crypto: dom.window.crypto })) { previous.set(key, Object.getOwnPropertyDescriptor(globalThis, key)); Object.defineProperty(globalThis, key, { configurable: true, value }); }
   cleanups.push(() => { dom.window.close(); for (const [key, descriptor] of previous) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else Reflect.deleteProperty(globalThis, key); } });
-  const f = fake(); await f.ready(); let onBackend: (payload: unknown) => void = () => {};
+  const f = fake(); await f.ready();
+  if (options.noUUID) f.api.host.capabilities['uuid-v1'] = 0;
+  const listeners = new Set<(payload: unknown) => void>();
+  const onBackend = (payload: unknown) => listeners.forEach(listener => listener(payload));
   let stateCallback: (value: unknown) => void = () => {}; const eventCallbacks = new Map<string, Set<(value: unknown) => void>>();
   let messageAction: (id: string) => void = () => {}; let inputAction: () => void = () => {}; let ready = false; let subscriptions = 0;
   const widgets: { root: HTMLElement; visible: boolean; destroyed: boolean; width: number; height: number; x: number; y: number }[] = [];
@@ -30,6 +33,8 @@ async function harness(plainHTTP = false) {
   let draftText = '';
   const ctx = {
     frontendSessionId: 'ui-session',
+    host: { capabilities: { 'frontend-uuid-v1': options.native ? 1 : 0 } },
+    uuid: { v4: () => 'ffffffff-ffff-4fff-8fff-ffffffffffff' },
     composer: {
       getState: () => ({ mounted: true, chatId: 'chat-a', text: draftText }),
       onChange: () => () => {},
@@ -38,8 +43,14 @@ async function harness(plainHTTP = false) {
       focus: () => {},
     },
     deferReady() {}, ready() { ready = true; for (const payload of startupReplies.splice(0)) onBackend(payload); },
-    onBackendMessage(callback: typeof onBackend) { onBackend = callback; return sub(); },
-    sendToBackend(payload: Parameters<typeof f.service.receive>[0]) { requests.push(payload as typeof requests[number]); void f.service.receive(payload, 'alice', 'ui-session'); },
+    onBackendMessage(callback: typeof onBackend) { listeners.add(callback); const off = sub(); return () => { listeners.delete(callback); off(); }; },
+    sendToBackend(payload: Parameters<typeof f.service.receive>[0]) {
+      const request = payload as typeof requests[number];
+      requests.push(request);
+      if (options.drop === 'all' || (request.action === options.drop && requests.filter(r => r.action === request.action).length === 1)) return;
+      if (options.failBind && request.action === 'bind') throw new Error('Disconnected');
+      void f.service.receive(payload, 'alice', 'ui-session');
+    },
     ui: {
       createFloatWidget(options: { width: number; height: number }) { const w = { root: dom.window.document.createElement('div'), visible: false, destroyed: false, x: 8, y: 8, ...options }; dom.window.document.body.append(w.root); widgets.push(w); return { ...w, root: w.root, setFullscreen(v: boolean) { w.root.dataset.fullscreen = String(v); }, setVisible(v: boolean) { w.visible = v; }, setSize(width: number, height: number) { w.width = width; w.height = height; }, getPosition() { return { x: w.x, y: w.y }; }, moveTo(x: number, y: number) { w.x = x; w.y = y; }, destroy() { w.destroyed = true; w.root.remove(); } }; },
       registerInputBarAction() { return { onClick(callback: () => void) { inputAction = callback; return sub(); }, setEnabled() {}, destroy() {} }; },
@@ -60,7 +71,7 @@ async function harness(plainHTTP = false) {
   const teardown = await setup(ctx as unknown as SpindleFrontendContext); cleanups.push(teardown);
   const root = widgets[1].root.shadowRoot!;
   const click = (selector: string) => { const element = root.querySelector<HTMLButtonElement>(selector); if (!element) throw new Error(`Missing ${selector}`); element.click(); };
-  await until(() => root.querySelector('.chat-name')?.textContent === 'The Lighthouse');
+  if (!options.noUUID && !options.drop && !options.failBind) await until(() => root.querySelector('.chat-name')?.textContent === 'The Lighthouse');
   function native(id: string, content: string, top: number, height = 200) {
     const messages = f.messages.get('chat-a')!;
     if (!messages.some(m => m.id === id)) messages.push({ ...messages[0], id, content, index_in_chat: messages.length });
@@ -78,6 +89,94 @@ async function harness(plainHTTP = false) {
   }
   return { f, dom, root, widgets, requests, highlight, click, teardown, native, held, draft: () => draftText, hold: () => { holdMessages = true; }, release: () => { holdMessages = false; for (const reply of held.splice(0)) onBackend(reply); }, open: () => inputAction(), get ready() { return ready; }, get subscriptions() { return subscriptions; }, select: (id: string) => messageAction(id), switch: (id: string | null) => stateCallback({ chatId: id }), event: (payload: unknown, event = 'GENERATION_ENDED') => eventCallbacks.get(event)?.forEach(fn => fn(payload)) };
 }
+
+test('native UUID connects over HTTP without a backend identity round trip', async () => {
+  const h = await harness(true, { native: true });
+  expect(h.requests.some(r => r.action === 'identity')).toBe(false);
+  expect(h.requests.find(r => r.action === 'bind')?.client).toBe('ffffffff-ffff-4fff-8fff-ffffffffffff');
+  expect(h.widgets[0].visible).toBe(true);
+  h.open(); expect(h.widgets[1].visible).toBe(true);
+});
+
+test('both controls survive a missing host UUID helper and can reconnect after recovery', async () => {
+  const h = await harness(true, { noUUID: true });
+  expect(h.widgets[0].visible).toBe(true);
+  h.open(); expect(h.widgets[1].visible).toBe(true);
+  await until(() => !!h.root.querySelector('.retry-bind'));
+  expect(h.root.querySelector('.body')!.textContent).toContain('Update Lumiverse');
+  expect(h.requests.map(r => r.action)).toEqual(['identity']);
+  h.f.api.host.capabilities['uuid-v1'] = 1;
+  h.click('.retry-bind');
+  await until(() => h.root.querySelector('.chat-name')?.textContent === 'The Lighthouse');
+  expect(h.root.querySelector('.retry-bind')).toBeNull();
+});
+
+for (const action of ['identity', 'bind'] as const) {
+  test(`a lost ${action} is retried while both controls stay usable`, async () => {
+    const h = await harness(true, { native: action === 'bind', drop: action });
+    expect(h.widgets[0].visible).toBe(true);
+    h.open(); expect(h.widgets[1].visible).toBe(true);
+    expect(h.root.querySelector('.body')!.textContent).toContain('Connecting');
+    await new Promise(resolve => setTimeout(resolve, 1550));
+    await until(() => h.root.querySelector('.chat-name')?.textContent === 'The Lighthouse');
+    const attempts = h.requests.filter(r => r.action === action);
+    expect(attempts).toHaveLength(2);
+    expect(attempts[0]).toEqual(attempts[1]);
+    expect(h.f.modelInputs).toHaveLength(0);
+  });
+}
+
+test('a failed bind skips the long load timeout and supports manual retry', async () => {
+  const options = { native: true, failBind: true };
+  const h = await harness(false, options);
+  h.open();
+  await until(() => !!h.root.querySelector('.retry-bind'));
+  expect(h.requests.map(r => r.action)).toEqual(['bind']);
+  options.failBind = false;
+  h.click('.retry-bind');
+  await until(() => h.root.querySelector('.chat-name')?.textContent === 'The Lighthouse');
+  expect(h.requests.filter(r => r.action === 'bind')).toHaveLength(2);
+  expect(h.requests.some(r => r.action === 'load')).toBe(false);
+});
+
+test('a delayed bind response cannot replace the newly opened chat', async () => {
+  const h = await harness(true, { native: true, drop: 'bind' });
+  h.switch('chat-b');
+  await until(() => h.root.querySelector('.chat-name')?.textContent === 'Other chat');
+  h.held.push({ ...h.requests[0], ok: false, error: 'Old reply' });
+  h.release();
+  await Promise.resolve();
+  expect(h.root.querySelector('.chat-name')?.textContent).toBe('Other chat');
+  expect(h.root.querySelector('.retry-bind')).toBeNull();
+});
+
+test('chat switches and teardown cancel in-flight startup retries', async () => {
+  const h = await harness(true, { drop: 'all' });
+  h.switch('chat-b');
+  expect(h.requests.map(r => r.action)).toEqual(['identity', 'identity']);
+  h.teardown();
+  expect(h.subscriptions).toBe(0);
+  await new Promise(resolve => setTimeout(resolve, 1550));
+  expect(h.requests).toHaveLength(2);
+});
+
+test('denied UI Panels permission leaves an actionable chat input button', () => {
+  const dom = new JSDOM();
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: dom.window });
+  cleanups.push(() => { dom.window.close(); if (previous) Object.defineProperty(globalThis, 'window', previous); else Reflect.deleteProperty(globalThis, 'window'); });
+  let open = () => {}, removed = false;
+  const root = { textContent: '' };
+  const teardown = setup({
+    state: {}, ready() {}, ui: {
+      createFloatWidget() { throw new Error('PERMISSION_DENIED:ui_panels'); },
+      registerInputBarAction() { return { onClick(fn: typeof open) { open = fn; return () => {}; }, destroy() { removed = true; } }; },
+      showModal() { return { root }; },
+    },
+  } as unknown as SpindleFrontendContext);
+  open(); expect(root.textContent).toContain('UI Panels');
+  teardown(); expect(removed).toBe(true);
+});
 
 test('plain HTTP without randomUUID starts the mascot, both menu actions, and chat switching', async () => {
   const h = await harness(true);

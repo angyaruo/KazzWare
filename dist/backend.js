@@ -1060,7 +1060,12 @@ class KazzService {
     let binding = this.bindings.get(clientKey);
     if (binding?.session && binding.session !== session)
       return;
-    if (req.action === "bind") {
+    if (req.action === "bind" && (binding?.token !== req.binding || binding.chatId !== req.chatId)) {
+      if (binding && binding.token.startsWith(req.client + ":") && req.binding.startsWith(req.client + ":")) {
+        const previous = Number(binding.token.slice(req.client.length + 1));
+        if (Number(req.binding.slice(req.client.length + 1)) <= previous)
+          return;
+      }
       if (binding)
         this.cancel(binding);
       binding = { chatId: req.chatId, token: req.binding, session, controllers: new Set, commentaryControllers: new Set, twitchControllers: new Set, widgetControllers: new Set, fxControllers: new Set, touched: Date.now() };
@@ -1261,6 +1266,8 @@ ${instruction}` }, { role: "user", content: JSON.stringify(data) }];
     const data = job.request.data;
     switch (job.request.action) {
       case "bind":
+        requireUUID(this.api);
+        return this.view(job);
       case "load":
         return this.view(job);
       case "newConversation": {

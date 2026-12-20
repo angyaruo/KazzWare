@@ -1,6 +1,6 @@
 # Kazz artwork
 
-The nine PNGs were supplied by the project owner as KazzWare's mascot references and assets. Images used by the interface are bundled unchanged, with original dimensions and transparency. No image-generation service or external image hosting is used at runtime.
+The project owner supplied nine original PNGs. The build embeds full-resolution WebP copies of the seven images used in the interface at quality 95 with transparency. The source PNGs stay unchanged. No external image hosting is required.
 
 - `kazz-curled.png`: “Elfo chibi en espiral mecánica.png”, the floating launcher (image 6).
 - `kazz-perched.png`: “Elfo cibernético entre garras mecánicas.png”, the home composition.

@@ -43,6 +43,20 @@ describe('editing and durable Undo', () => {
   });
 });
 describe('request isolation', () => {
+  test('late startup requests cannot cancel an edit or rebind a previous chat', async () => {
+    const f = fake(); await f.ready();
+    const active = { binding: 'client-a:3' };
+    await f.request('bind', {}, { ...active, id: 'start' });
+    const gate = deferred(); f.setGate(() => gate.promise); f.outputs.push('{"replacement":"New wording"}');
+    const edit = f.request('edit', f.editData(), active);
+    await until(() => f.modelInputs.length === 1);
+    await f.request('bind', {}, { ...active, id: 'start' });
+    await f.request('bind', {}, { binding: 'client-a:1', chatId: 'chat-b' });
+    gate.resolve();
+    expect((await edit).ok).toBe(true);
+    expect(f.updates).toHaveLength(1);
+    expect((await f.request('load', {}, active)).ok).toBe(true);
+  });
   test('a delayed result cannot mutate the old or new chat after switching', async () => {
     const f = fake(); await f.ready(); const gate = deferred(); f.setGate(() => gate.promise); f.outputs.push('{"replacement":"new"}');
     const work = f.request('edit', f.editData()); await until(() => f.modelInputs.length === 1); await f.switchChat('chat-b'); gate.resolve();

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.7 — Startup recovery
+
+- Show Kazz and the chat-input action as soon as a roleplay opens. Use Lumiverse’s frontend UUID helper when available and keep the authenticated backend path for earlier compatible builds.
+- Retry missed startup requests and offer **Reconnect** after a timeout. Show setup guidance for an unavailable UUID helper or denied UI Panels permission.
+- Reduce the bundled artwork download using full-resolution WebP copies. Original PNGs remain in the repository.
+
 ## 0.7.6 — Lumiverse UUID helper migration
 
 - Use the public asynchronous `spindle.uuid.v4()` API for new conversation, Undo, Notebook, Gallery, swipe-merge, title-history, timeline and future-event IDs. Keep all previously saved IDs unchanged.

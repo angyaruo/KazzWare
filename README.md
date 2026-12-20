@@ -74,7 +74,7 @@ Choose an interval of **1–50 new messages/swipes**, a small, medium or large b
 
 ## Install
 
-You need **Lumiverse 1.3.0 or newer with the Spindle UUID helper (`uuid-v1`)** and a working model connection saved in Lumiverse. This requirement starts with KazzWare 0.7.6. If your Lumiverse build does not expose that helper yet, keep KazzWare 0.7.5 until Lumiverse is updated; the UUID API is currently in Lumiverse staging.
+You need **Lumiverse 1.3.0 or newer with the Spindle UUID helper (`uuid-v1`)** and a working model connection saved in Lumiverse. KazzWare 0.7.6 and later require this helper. If you still use KazzWare 0.7.5 on Lumiverse 1.2.5, update Lumiverse first.
 
 1. Open Lumiverse's extension manager and install from **GitHub**, using this repository and the `main` branch:
 
@@ -90,7 +90,9 @@ The repository includes prebuilt extension files; installing KazzWare does not r
 
 ### Missing widget?
 
-Make sure KazzWare is updated, restart it and refresh Lumiverse. Open a roleplay chat and use the **KazzWare** action by the chat input. **KazzWare → Settings → Reset widget position** brings the companion back to a visible spot and closes the menu. This keeps your saved chat data. If Lumiverse has hidden the widget, use its Extensions UI controls to show it. If no KazzWare controls appear at all, check that the extension is active and its UI Panels permission is granted.
+Open a roleplay. If only the mascot is missing, use **KazzWare → Settings → Reset widget position** beside the chat input. Check Lumiverse’s Extension UI visibility settings as well.
+
+If neither control appears, check the version on the machine running Lumiverse, confirm KazzWare is enabled and check its **UI Panels** permission. Restart KazzWare and refresh the affected device. If Kazz opens with a connection error, follow the setup message or press **Reconnect**. If neither control comes back, include both versions and the first KazzWare or Spindle startup error in your report. Leave out chat content, credentials and private URLs.
 
 ## Your connection, your chat
 
